@@ -248,3 +248,71 @@ https://github.com/gn01113655/MES-Management-System
 
 \*\*Database:\*\* Microsoft SQL Server
 
+
+
+
+
+
+
+
+
+\## 系統架構圖
+
+
+
+```mermaid
+
+flowchart TB
+
+&#x20;   U\["使用者（Browser）"]
+
+
+
+&#x20;   subgraph WEB\["MES.Web - ASP.NET Core MVC"]
+
+&#x20;       W1\["MVC Controllers"]
+
+&#x20;       W2\["Views / HTML / CSS / JavaScript"]
+
+&#x20;       W3\["HTTP API Client"]
+
+&#x20;   end
+
+
+
+&#x20;   subgraph API\["MES.API - ASP.NET Core Web API"]
+
+&#x20;       A1\["API Controllers"]
+
+&#x20;       A2\["Business Logic"]
+
+&#x20;       A3\["JWT Authentication / Authorization"]
+
+&#x20;       A4\["Entity Framework Core"]
+
+&#x20;   end
+
+
+
+&#x20;   DB\[("Microsoft SQL Server")]
+
+
+
+&#x20;   U --> WEB
+
+&#x20;   W1 --> W2
+
+&#x20;   W1 --> W3
+
+&#x20;   W3 <-->|"HTTP / RESTful API"| A1
+
+&#x20;   A1 --> A2
+
+&#x20;   A2 --> A3
+
+&#x20;   A2 --> A4
+
+&#x20;   A4 --> DB
+
+```
+
