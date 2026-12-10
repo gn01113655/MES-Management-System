@@ -1,0 +1,16 @@
+﻿@model MES.Web.Models.MaterialDto
+@{ var isNew = string.IsNullOrWhiteSpace(Model.MaterialCode); ViewData["Title"] = isNew ? "新增物料" : "編輯物料"; }
+<h2 class="mb-4">@(isNew ? "新增物料" : "編輯物料")</h2>
+<form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.MaterialCode" method="post" class="card card-body">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="MaterialCode" class="form-label">物料編號</label><input asp-for="MaterialCode" class="form-control" readonly="@(!isNew)" required /><span asp-validation-for="MaterialCode" class="text-danger"></span></div>
+        <div class="col-md-6"><label asp-for="MaterialName" class="form-label">物料名稱</label><input asp-for="MaterialName" class="form-control" required maxlength="100" /></div>
+        <div class="col-md-6"><label asp-for="Specification" class="form-label">規格</label><input asp-for="Specification" class="form-control" maxlength="200" /></div>
+        <div class="col-md-3"><label asp-for="Unit" class="form-label">計量單位</label><select asp-for="Unit" class="form-select"><option value="">請選擇</option><option>PCS</option><option>KG</option><option>M</option><option>L</option></select></div>
+        <div class="col-md-3"><label asp-for="MaterialType" class="form-label">物料類型</label><select asp-for="MaterialType" class="form-select"><option value="RawMaterial">原料</option><option value="Component">零組件</option><option value="Consumable">耗材</option></select></div>
+        @if (!isNew) { <div class="col-12 form-check ms-2"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">啟用</label></div> }
+    </div>
+    <div class="mt-4"><button class="btn btn-primary">儲存</button><a asp-action="Index" class="btn btn-secondary ms-2">返回</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

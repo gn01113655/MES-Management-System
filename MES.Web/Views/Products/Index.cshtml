@@ -1,0 +1,165 @@
+﻿<!--接收model中的ProductDto物件-->
+@model MES.Web.ViewModels.ProductSearchViewModel
+
+@{
+    ViewData["Title"] = "產品管理";
+}
+
+<!--錯誤訊息-->
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
+    </div>
+}
+
+<h2 class="mb-4">產品管理</h2>
+<form asp-controller="Products"
+      asp-action="Index"
+      method="get"
+      class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <label class="form-label">產品編號</label>
+        <input type="text"
+               name="productCode"
+               value="@Model.ProductCode"
+               class="form-control"
+               placeholder="輸入產品編號" />
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">產品名稱</label>
+        <input type="text"
+               name="productName"
+               value="@Model.ProductName"
+               class="form-control"
+               placeholder="輸入產品名稱" />
+    </div>
+
+    <div class="col-md-4 d-flex align-items-end gap-2">
+        <button type="submit" class="btn btn-primary">
+            搜尋
+        </button>
+
+        <a asp-controller="Products"
+           asp-action="Index"
+           class="btn btn-secondary">
+            清除
+        </a>
+    </div>
+
+</form>
+    <a asp-controller="Products"
+       asp-action="Create"
+       class="btn btn-success mb-3">
+        <i class="bi bi-plus-circle"></i>
+        新增產品
+    </a>
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>產品編號</th>
+            <th>產品名稱</th>
+            <th>庫存數量</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        <!--逐行取出產品-->
+        @foreach (var product in Model.Products)
+        {
+            <tr>
+                <td>@product.ProductCode</td>
+                <td>@product.ProductName</td>
+                <td>@product.StockQuantity</td>
+                <td>
+
+                    <a asp-controller="Products"
+                       asp-action="Edit"
+                       asp-route-id="@product.ProductCode"
+                       class="btn btn-warning btn-sm">
+                        編輯
+                    </a>
+
+                    <form asp-controller="Products"
+                          asp-action="Delete"
+                          asp-route-id="@product.ProductCode"
+                          method="post"
+                          class="d-inline"
+                          onsubmit="return confirm('確定要刪除此產品嗎？');">
+
+                        <button type="submit" class="btn btn-danger btn-sm">
+                            刪除
+                        </button>
+
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+<!--加入分頁功能-->
+@{
+    int totalPages = (int)Math.Ceiling(
+        Model.TotalCount / (double)Model.PageSize
+    );
+}
+
+<div class="d-flex justify-content-between align-items-center mt-3">
+
+    <div>
+        共 @Model.TotalCount 筆產品，
+        目前第 @Model.CurrentPage 頁
+    </div>
+
+    <nav>
+        <ul class="pagination mb-0">
+
+            <!-- 上一頁 -->
+            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                <a class="page-link"
+                   asp-action="Index"
+                   asp-route-productCode="@Model.ProductCode"
+                   asp-route-productName="@Model.ProductName"
+                   asp-route-page="@(Model.CurrentPage - 1)">
+                    上一頁
+                </a>
+            </li>
+
+            <!-- 頁碼 -->
+            @for (int i = 1; i <= totalPages; i++)
+            {
+                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-productCode="@Model.ProductCode"
+                       asp-route-productName="@Model.ProductName"
+                       asp-route-page="@i">
+                        @i
+                    </a>
+                </li>
+            }
+
+            <!-- 下一頁 -->
+            <li class="page-item @(Model.CurrentPage == totalPages ? "disabled" : "")">
+                <a class="page-link"
+                   asp-action="Index"
+                   asp-route-productCode="@Model.ProductCode"
+                   asp-route-productName="@Model.ProductName"
+                   asp-route-page="@(Model.CurrentPage + 1)">
+                    下一頁
+                </a>
+            </li>
+
+        </ul>
+    </nav>
+
+</div>

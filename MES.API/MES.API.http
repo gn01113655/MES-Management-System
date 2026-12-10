@@ -1,0 +1,6 @@
+@MES.API_HostAddress = http://localhost:5038
+
+GET {{MES.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,29 @@
+@model List<MES.Web.Models.QualityAbnormalityDto>
+@{ ViewData["Title"] = "品質異常管理"; }
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div><h2>品質異常管理</h2><p class="text-muted mb-0">由 IPQC Fail 自動建立異常單，追蹤處置與複驗結果</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">返回 IPQC</a>
+</div>
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+<div class="card">
+    <div class="card-header fw-bold">品質異常清單</div>
+    <div class="card-body table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>異常單號</th><th>工單</th><th>製程</th><th>檢驗項目</th><th>嚴重程度</th><th>狀態</th><th>通報時間</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">目前沒有品質異常紀錄</td></tr> }
+            @foreach (var x in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@x.AbnormalityNo</td><td>@x.WorkOrderNo</td><td>@x.ProcessName</td><td>@x.ItemName</td>
+                    <td><span class="badge @(x.Severity == "Critical" ? "bg-danger" : x.Severity == "Major" ? "bg-warning text-dark" : "bg-secondary")">@x.Severity</span></td>
+                    <td><span class="badge @(x.Status == "Closed" ? "bg-secondary" : x.Status == "Resolved" ? "bg-success" : x.Status == "Processing" ? "bg-primary" : "bg-warning text-dark")">@x.Status</span></td>
+                    <td>@x.ReportedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td><a asp-action="AbnormalityDetails" asp-route-id="@x.Id" class="btn btn-sm btn-outline-primary">查看 / 處理</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

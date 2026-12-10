@@ -1,0 +1,27 @@
+﻿@model List<MES.Web.Models.MaterialDto>
+@{ ViewData["Title"] = "物料管理"; }
+<h2 class="mb-4"><i class="bi bi-boxes me-2"></i>物料管理</h2>
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label">物料編號／名稱</label><input name="keyword" value="@ViewBag.Keyword" class="form-control" placeholder="輸入編號或名稱" /></div>
+        <div class="col-md-3"><label class="form-label">物料類型</label><select name="type" class="form-select"><option value="">全部類型</option><option value="RawMaterial" selected="@(ViewBag.Type as string == "RawMaterial")">原料</option><option value="Component" selected="@(ViewBag.Type as string == "Component")">零組件</option><option value="Consumable" selected="@(ViewBag.Type as string == "Consumable")">耗材</option></select></div>
+        <div class="col-md-3"><label class="form-label">狀態</label><select name="status" class="form-select"><option value="">全部</option><option value="active" selected="@(ViewBag.Status as string == "active")">啟用</option><option value="inactive" selected="@(ViewBag.Status as string == "inactive")">停用</option></select></div>
+        <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary">搜尋</button><a asp-action="Index" class="btn btn-outline-secondary">清除</a></div>
+    </div>
+</form>
+<div class="mb-3"><a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-circle me-1"></i>新增物料</a></div>
+<div class="table-responsive">
+<table class="table table-hover table-bordered align-middle bg-white">
+<thead class="table-dark"><tr><th>物料編號</th><th>物料名稱</th><th>規格</th><th>單位</th><th>類型</th><th>狀態</th><th>建立時間</th><th>操作</th></tr></thead>
+<tbody>
+@if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">目前沒有物料資料</td></tr> }
+@foreach (var item in Model) {
+<tr><td>@item.MaterialCode</td><td>@item.MaterialName</td><td>@item.Specification</td><td>@item.Unit</td><td>@(item.MaterialType switch { "RawMaterial" => "原料", "Component" => "零組件", "Consumable" => "耗材", _ => item.MaterialType })</td>
+<td><span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">@(item.IsActive ? "啟用" : "停用")</span></td><td>@item.CreatedAt.ToString("yyyy-MM-dd")</td>
+<td class="text-nowrap"><a asp-action="Edit" asp-route-id="@item.MaterialCode" class="btn btn-sm btn-warning">編輯</a>
+@if (item.IsActive) { <form asp-action="Deactivate" asp-route-id="@item.MaterialCode" method="post" class="d-inline" onsubmit="return confirm('確定停用此物料？');"><button class="btn btn-sm btn-outline-danger">停用</button></form> }
+</td></tr>
+}
+</tbody></table></div>

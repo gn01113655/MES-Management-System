@@ -1,0 +1,24 @@
+@model MES.Web.Models.WorkOrderCreateDto
+@{ ViewData["Title"] = "新增工單"; var products = ViewBag.Products as List<MES.Web.Models.ProductDto> ?? new(); }
+<div class="container py-4" style="max-width:850px">
+    <h2 class="mb-3">新增工單</h2>
+    <div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>建立工單時會複製目前 BOM 作為用料快照，<strong>不會扣除物料庫存</strong>；實際領料時才扣庫存。</div>
+    <div class="card border-0 shadow-sm"><div class="card-body p-4">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label">工單編號</label><input class="form-control" value="系統自動產生" readonly /><div class="form-text">建立成功後由系統依日期及流水號產生，例如 WO20261119-0001。</div></div>
+                <div class="col-md-6"><label asp-for="ProductCode" class="form-label">產品</label>
+                    <select asp-for="ProductCode" class="form-select"><option value="">請選擇產品</option>
+                    @foreach(var p in products){<option value="@p.ProductCode">@p.ProductCode - @p.ProductName</option>}
+                    </select><span asp-validation-for="ProductCode" class="text-danger"></span></div>
+                <div class="col-md-6"><label asp-for="PlannedQuantity" class="form-label">預計生產數量</label><input asp-for="PlannedQuantity" class="form-control" type="number" min="1" /><span asp-validation-for="PlannedQuantity" class="text-danger"></span></div>
+                <div class="col-md-6"><label asp-for="Remark" class="form-label">備註</label><input asp-for="Remark" class="form-control" /></div>
+                <div class="col-md-6"><label asp-for="PlannedStartDate" class="form-label">預計開始日期</label><input asp-for="PlannedStartDate" type="date" class="form-control" /></div>
+                <div class="col-md-6"><label asp-for="PlannedEndDate" class="form-label">預計結束日期</label><input asp-for="PlannedEndDate" type="date" class="form-control" /></div>
+            </div>
+            <div class="mt-4 d-flex gap-2"><button class="btn btn-primary" type="submit">建立工單</button><a asp-action="Index" class="btn btn-outline-secondary">返回</a></div>
+        </form>
+    </div></div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

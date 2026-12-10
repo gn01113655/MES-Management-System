@@ -1,0 +1,11 @@
+﻿@model MES.Web.Models.ProductMaterialEditDto
+@{ bool isNew = !Model.Id.HasValue; ViewData["Title"] = isNew ? "新增 BOM 明細" : "編輯 BOM 明細"; var products = ViewBag.Products as List<MES.Web.Models.ProductDto> ?? new(); var materials = ViewBag.Materials as List<MES.Web.Models.MaterialDto> ?? new(); }
+<h2 class="mb-4">@(isNew ? "新增 BOM 明細" : "編輯 BOM 明細")</h2>
+<form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" class="card card-body" style="max-width:720px">
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="mb-3"><label asp-for="ProductCode" class="form-label">產品</label><select asp-for="ProductCode" class="form-select"><option value="">請選擇產品</option>@foreach (var p in products) { <option value="@p.ProductCode">@p.ProductCode - @p.ProductName</option> }</select><span asp-validation-for="ProductCode" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="MaterialCode" class="form-label">物料</label><select asp-for="MaterialCode" class="form-select"><option value="">請選擇物料</option>@foreach (var m in materials) { <option value="@m.MaterialCode">@m.MaterialCode - @m.MaterialName (@m.Unit)</option> }</select><span asp-validation-for="MaterialCode" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="RequiredQuantity" class="form-label">單位產品所需用量</label><input asp-for="RequiredQuantity" type="number" step="0.001" min="0.001" class="form-control" /><span asp-validation-for="RequiredQuantity" class="text-danger"></span></div>
+<button class="btn btn-primary">儲存</button><a asp-action="Index" asp-route-productCode="@Model.ProductCode" class="btn btn-secondary mt-2">返回</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

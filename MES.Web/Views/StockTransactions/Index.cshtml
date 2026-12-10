@@ -1,0 +1,94 @@
+﻿@model List<MES.Web.Models.StockTransactionDto>
+
+@{
+    ViewData["Title"] = "庫存異動紀錄";
+}
+
+<div class="container mt-4">
+
+    <h2 class="mb-4">庫存異動紀錄</h2>
+
+    <!-- 產品編號查詢 -->
+    <form asp-controller="StockTransactions"
+          asp-action="Search"
+          method="get"
+          class="row g-2 mb-4">
+
+        <div class="col-md-4">
+            <input type="text"
+                   name="productCode"
+                   class="form-control"
+                   placeholder="請輸入產品編號"
+                   value="@ViewBag.ProductCode" />
+        </div>
+
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">
+                查詢
+            </button>
+
+            <a asp-controller="StockTransactions"
+               asp-action="Index"
+               class="btn btn-secondary">
+                顯示全部
+            </a>
+        </div>
+    </form>
+
+    <!-- 異動紀錄表格 -->
+    <table class="table table-bordered table-hover">
+
+        <thead class="table-dark">
+            <tr>
+                <th>異動編號</th>
+                <th>產品編號</th>
+                <th>異動類型</th>
+                <th>異動數量</th>
+                <th>異動時間</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td>@item.ProductCode</td>
+                        <td>
+                            @if (item.TransactionType == "IN")
+                            {
+                                <span class="badge bg-success">入庫</span>
+                            }
+                            else if (item.TransactionType == "OUT")
+                            {
+                                <span class="badge bg-danger">出庫</span>
+                            }
+                            else
+                            {
+                                @item.TransactionType
+                            }
+                        </td>
+                        <td>@item.Quantity</td>
+                        <td>@item.TransactionDate.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted">
+                        查無庫存異動紀錄
+                    </td>
+                </tr>
+            }
+        </tbody>
+
+    </table>
+
+    <div class="text-muted">
+        共 @Model?.Count 筆庫存異動紀錄
+    </div>
+
+</div>

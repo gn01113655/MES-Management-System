@@ -1,0 +1,12 @@
+@model List<MES.Web.Models.ProductRoutingDto>
+@{ ViewData["Title"]="產品製程途程"; }
+<div class="container-fluid py-4">
+ <div class="d-flex justify-content-between align-items-center mb-3"><div><h2>產品製程途程</h2><div class="text-muted">設定產品製程順序；建立工單時會複製成工單製程快照。</div></div><a asp-action="CreateRouting" class="btn btn-primary">新增途程版本</a></div>
+ @if(TempData["SuccessMessage"]!=null){<div class="alert alert-success">@TempData["SuccessMessage"]</div>} @if(TempData["ErrorMessage"]!=null){<div class="alert alert-danger">@TempData["ErrorMessage"]</div>}
+ @foreach(var x in Model){<div class="card border-0 shadow-sm mb-3"><div class="card-header bg-white d-flex justify-content-between"><div><strong>@x.ProductCode - @x.ProductName</strong>｜@x.RoutingName｜V@x.Version</div><div>@if(x.IsActive){<span class="badge bg-success">啟用中</span>}else{<span class="badge bg-secondary">非啟用</span>}</div></div>
+ <div class="card-body table-responsive"><table class="table table-sm"><thead><tr><th>順序</th><th>製程</th><th>工作站</th><th>標準工時（分／件）</th></tr></thead><tbody>
+ @foreach(var s in x.Steps){<tr><td>@s.Sequence</td><td>@s.ProcessCode - @s.ProcessName</td><td>@s.WorkstationCode - @s.WorkstationName</td><td>@s.StandardTimeMinutes.ToString("0.###")</td></tr>}
+ </tbody></table>
+ @if(x.IsActive){<form asp-action="DeactivateRouting" method="post" onsubmit="return confirm('確定停用此途程？');"><input type="hidden" name="id" value="@x.Id"/><button class="btn btn-sm btn-outline-danger">停用版本</button></form>}</div></div>}
+ @if(Model.Count==0){<div class="alert alert-info">目前尚無產品製程途程，請先建立製程與工作站，再新增途程。</div>}
+</div>

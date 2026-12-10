@@ -1,0 +1,28 @@
+@model List<MES.Web.Models.WorkOrderDto>
+@{ ViewData["Title"] = "工單管理"; }
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><h2 class="mb-1">工單管理</h2><div class="text-muted">建立工單、管理用料需求、領料與耗用</div></div>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>新增工單</a>
+    </div>
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+    <div class="card shadow-sm border-0"><div class="card-body table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>工單編號</th><th>產品</th><th>預計數量</th><th>已完工</th><th>狀態</th><th>預計期間</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">目前尚無工單</td></tr> }
+            @foreach (var x in Model) {
+                <tr>
+                    <td class="fw-semibold">@x.WorkOrderNo</td><td>@x.ProductCode - @x.ProductName</td>
+                    <td>@x.PlannedQuantity</td><td>@x.CompletedQuantity</td>
+                    <td><span class="badge @(x.Status=="Completed"?"bg-success":x.Status=="Cancelled"?"bg-secondary":x.Status=="InProgress"?"bg-primary":"bg-warning text-dark")">
+                        @(x.Status=="Planned"?"未開始":x.Status=="InProgress"?"生產中":x.Status=="Completed"?"已完工":"已取消")</span></td>
+                    <td>@x.PlannedStartDate.ToString("yyyy/MM/dd") ~ @x.PlannedEndDate.ToString("yyyy/MM/dd")</td>
+                    <td><a asp-action="Details" asp-route-id="@x.Id" class="btn btn-sm btn-outline-primary">工單明細</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+</div>

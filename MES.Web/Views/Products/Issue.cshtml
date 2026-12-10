@@ -1,0 +1,122 @@
+﻿@model MES.Web.Models.DTOs.ProductIssueDto
+
+@{
+    ViewData["Title"] = "產品出庫";
+    var products = ViewBag.Products as List<MES.Web.Models.ProductDto>
+                   ?? new List<MES.Web.Models.ProductDto>();
+}
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">產品出庫</h4>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-action="Issue" method="post">
+                <!--隱藏欄位紀錄idempotencyKey-->
+                <input type="hidden"
+                       id="idempotencyKey"
+                       name="idempotencyKey"
+                       value="@ViewBag.IdempotencyKey" />
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="ProductCode"
+                           class="form-label">產品代碼</label>
+
+                    <select asp-for="ProductCode"
+                            id="ProductCode"
+                            class="form-select">
+
+                        <option value="">請選擇產品</option>
+
+                        @foreach (var product in products)
+                        {
+                            <option value="@product.ProductCode">
+                                @product.ProductCode - @product.ProductName
+                                （目前庫存：@product.StockQuantity）
+                            </option>
+                        }
+                    </select>
+
+                    <span asp-validation-for="ProductCode"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="IssueQuantity"
+                           class="form-label">出庫數量</label>
+
+                    <input asp-for="IssueQuantity"
+                           type="number"
+                           min="1"
+                           class="form-control"
+                           placeholder="請輸入出庫數量" />
+
+                    <span asp-validation-for="IssueQuantity"
+                          class="text-danger"></span>
+                </div>
+
+                <button type="submit"
+                        id="submitButton"
+                        class="btn btn-primary">
+                    確認出庫
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-secondary ms-2">
+                    返回產品清單
+                </a>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        const form = document.querySelector("form");
+        const submitButton = document.getElementById("submitButton");
+
+                const idempotencyKeyInput =
+            document.getElementById("idempotencyKey");
+
+                const productCodeInput =
+                    document.getElementById("ProductCode");
+
+                const issueQuantityInput =
+                    document.getElementById("IssueQuantity");
+
+                // 產品代碼改變時，產生新的 Key
+                productCodeInput.addEventListener("change", function () {
+                    idempotencyKeyInput.value = crypto.randomUUID();
+                });
+
+                // 出庫數量改變時，產生新的 Key
+                issueQuantityInput.addEventListener("input", function () {
+                    idempotencyKeyInput.value = crypto.randomUUID();
+                });
+
+        form.addEventListener("submit", function (event) {
+
+            // 如果表單驗證失敗，不執行後續操作
+            if (!form.checkValidity()) {
+                return;
+            }
+
+            // 停用按鈕
+            submitButton.disabled = true;
+
+            // 修改按鈕文字
+            submitButton.textContent = "出庫處理中...";
+        });
+    </script>
+}

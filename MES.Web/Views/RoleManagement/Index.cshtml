@@ -1,0 +1,40 @@
+@model MES.Web.ViewModels.RoleManagementIndexViewModel
+@{
+    ViewData["Title"] = "角色管理";
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div><h2 class="mb-1">角色管理</h2><p class="text-muted mb-0">建立自訂角色、維護角色資料及設定功能權限</p></div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>新增角色</a>
+</div>
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+<div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>角色代碼</th><th>角色名稱</th><th>描述</th><th>類型</th><th>權限數</th><th class="text-end">操作</th></tr></thead>
+        <tbody>
+        @if (Model.Roles.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">目前沒有角色資料。</td></tr> }
+        @foreach (var role in Model.Roles)
+        {
+            <tr>
+                <td class="fw-semibold">@role.RoleCode</td><td>@role.RoleName</td><td>@(string.IsNullOrWhiteSpace(role.Description) ? "—" : role.Description)</td>
+                <td>@if (role.IsSystem) { <span class="badge bg-secondary">系統角色</span> } else { <span class="badge bg-primary">自訂角色</span> }</td>
+                <td>@role.PermissionCount</td>
+                <td class="text-end text-nowrap">
+                    @if (User.HasClaim("permission", "Permissions.Manage"))
+                    { <a asp-action="Permissions" asp-route-id="@role.Id" class="btn btn-sm btn-outline-success">@(role.IsSystem ? "查看權限" : "設定權限")</a> }
+                    @if (!role.IsSystem)
+                    {
+                        <a asp-action="Edit" asp-route-id="@role.Id" class="btn btn-sm btn-outline-primary">編輯</a>
+                        <form asp-action="Delete" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@role.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('確定刪除此自訂角色？若仍有使用者指派此角色，API 會拒絕刪除。');">刪除</button>
+                        </form>
+                    }
+                    else { <span class="text-muted small">受保護</span> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+</div></div>
+<div class="alert alert-light border mt-3 small mb-0">安全規則：系統角色不可修改或刪除；只有自訂角色可以調整權限。若角色仍指派給使用者，必須先移除指派才能刪除。</div>

@@ -1,0 +1,92 @@
+﻿@model MES.Web.Models.ProductMaterialEditDto
+
+@{
+    ViewData["Title"] = "新增 BOM 明細";
+    var products = ViewBag.Products as List<MES.Web.Models.ProductDto> ?? new();
+    var materials = ViewBag.Materials as List<MES.Web.Models.MaterialDto> ?? new();
+}
+
+<h2 class="mb-4">
+    <i class="bi bi-diagram-3 me-2"></i>新增 BOM 明細
+</h2>
+
+<div class="card shadow-sm">
+    <div class="card-body" style="max-width:720px">
+
+        <form asp-action="Create" method="post">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="ProductCode" class="form-label">
+                    產品
+                </label>
+
+                <select asp-for="ProductCode" class="form-select">
+                    <option value="">請選擇產品</option>
+
+                    @foreach (var p in products)
+                    {
+                        <option value="@p.ProductCode">
+                            @p.ProductCode - @p.ProductName
+                        </option>
+                    }
+                </select>
+
+                <span asp-validation-for="ProductCode"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="MaterialCode" class="form-label">
+                    物料
+                </label>
+
+                <select asp-for="MaterialCode" class="form-select">
+                    <option value="">請選擇物料</option>
+
+                    @foreach (var m in materials)
+                    {
+                        <option value="@m.MaterialCode">
+                            @m.MaterialCode - @m.MaterialName (@m.Unit)
+                        </option>
+                    }
+                </select>
+
+                <span asp-validation-for="MaterialCode"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="RequiredQuantity" class="form-label">
+                    單位產品所需用量
+                </label>
+
+                <input asp-for="RequiredQuantity"
+                       type="number"
+                       step="0.001"
+                       min="0.001"
+                       class="form-control" />
+
+                <span asp-validation-for="RequiredQuantity"
+                      class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i>儲存
+            </button>
+
+            <a asp-action="Index"
+               asp-route-productCode="@Model.ProductCode"
+               class="btn btn-secondary">
+                返回
+            </a>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

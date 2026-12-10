@@ -1,0 +1,10 @@
+@model List<MES.Web.Models.WorkstationDto>
+@{ ViewData["Title"]="工作站管理"; }
+<div class="container-fluid py-4">
+ <div class="d-flex justify-content-between align-items-center mb-3"><div><h2>工作站管理</h2><div class="text-muted">維護生產現場的工作站與設備位置</div></div><a asp-action="CreateWorkstation" class="btn btn-primary">新增工作站</a></div>
+ @if(TempData["SuccessMessage"]!=null){<div class="alert alert-success">@TempData["SuccessMessage"]</div>} @if(TempData["ErrorMessage"]!=null){<div class="alert alert-danger">@TempData["ErrorMessage"]</div>}
+ <div class="card border-0 shadow-sm"><div class="card-body table-responsive"><table class="table table-hover align-middle"><thead><tr><th>工作站編號</th><th>名稱</th><th>位置</th><th>狀態</th><th></th></tr></thead><tbody>
+ @foreach(var x in Model){<tr><td>@x.WorkstationCode</td><td>@x.WorkstationName</td><td>@x.Location</td><td>@(x.Status=="Active"?"啟用":"停用")</td><td><a asp-action="EditWorkstation" asp-route-id="@x.WorkstationCode" class="btn btn-sm btn-outline-primary">編輯</a></td></tr>}
+ @if(Model.Count==0){<tr><td colspan="5" class="text-center text-muted">尚無工作站資料</td></tr>}
+ </tbody></table></div></div>
+</div>

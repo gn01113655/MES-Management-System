@@ -1,0 +1,14 @@
+@model List<MES.Web.Models.EquipmentFaultDto>
+@{ ViewData["Title"]="設備故障與維修管理"; }
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h2>設備故障與維修管理</h2><p class="text-muted">管理設備故障通報、維修執行與維修履歷</p></div><a asp-action="Create" class="btn btn-primary">＋ 新增故障通報</a></div>
+@if(TempData["SuccessMessage"]!=null){<div class="alert alert-success">@TempData["SuccessMessage"]</div>} @if(TempData["ErrorMessage"]!=null){<div class="alert alert-danger">@TempData["ErrorMessage"]</div>}
+<div class="table-responsive card border-0 shadow-sm"><table class="table table-hover align-middle mb-0"><thead><tr><th>故障單號</th><th>設備</th><th>故障類別</th><th>嚴重程度</th><th>通報時間</th><th>通報人</th><th>維修人員</th><th>狀態</th><th>停機分鐘</th><th>操作</th></tr></thead><tbody>
+@foreach(var x in Model){<tr><td>@x.FaultNo</td><td><strong>@x.EquipmentCode</strong><br/><span class="text-muted">@x.EquipmentName</span></td><td>@x.FaultCategory</td><td>@x.Severity</td><td>@x.ReportedAt.ToString("yyyy/MM/dd HH:mm")</td><td>@x.ReportedBy</td><td>@(x.AssignedTo??"—")</td><td><span class="badge @(x.Status=="已完成"?"bg-success":x.Status=="維修中"?"bg-warning text-dark":x.Status=="已取消"?"bg-secondary":"bg-danger")">@x.Status</span></td><td>@(x.DowntimeMinutes?.ToString()??"—")</td><td class="text-nowrap">
+@if(x.Status=="待處理"){<a asp-action="Start" asp-route-id="@x.Id" class="btn btn-sm btn-outline-primary">開始維修</a><form asp-action="Cancel" method="post" class="d-inline"><input type="hidden" name="id" value="@x.Id"/><button class="btn btn-sm btn-outline-secondary" onclick="return confirm('確定取消這筆故障通報？')">取消</button></form>}
+@if(x.Status=="維修中"){<a asp-action="Complete" asp-route-id="@x.Id" class="btn btn-sm btn-success">完成維修</a>}
+@if(x.Status=="已完成"){<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#detail-@x.Id">維修明細</button>}
+</td></tr>
+@if(x.Status=="已完成"){<tr class="collapse" id="detail-@x.Id"><td colspan="10"><strong>故障原因：</strong>@x.RootCause　<strong>維修措施：</strong>@x.RepairAction<br/><strong>維修費用：</strong>@(x.RepairCost?.ToString("N2")??"0.00")　<strong>結案人：</strong>@x.ClosedBy　<strong>完成時間：</strong>@x.RepairedAt?.ToString("yyyy/MM/dd HH:mm")</td></tr>}
+}
+@if(!Model.Any()){<tr><td colspan="10" class="text-center text-muted py-4">目前沒有設備故障紀錄</td></tr>}
+</tbody></table></div>

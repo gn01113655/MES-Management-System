@@ -1,0 +1,10 @@
+﻿@model List<MES.Web.Models.EquipmentDto>
+@{ ViewData["Title"]="設備管理"; }
+<div class="d-flex justify-content-between align-items-center mb-4"><div><h2>設備管理</h2><p class="text-muted mb-0">設備主檔、工作站歸屬與設備狀態</p></div><a asp-action="Create" class="btn btn-primary">新增設備</a></div>
+@if(TempData["SuccessMessage"]!=null){<div class="alert alert-success">@TempData["SuccessMessage"]</div>}
+@if(TempData["ErrorMessage"]!=null){<div class="alert alert-danger">@TempData["ErrorMessage"]</div>}
+<div class="card border-0 shadow-sm"><div class="card-body table-responsive"><table class="table table-hover align-middle"><thead><tr><th>設備編號</th><th>設備名稱</th><th>類型</th><th>型號</th><th>工作站</th><th>狀態</th><th>操作</th></tr></thead><tbody>
+@foreach(var x in Model){<tr><td>@x.EquipmentCode</td><td>@x.EquipmentName</td><td>@x.EquipmentType</td><td>@x.Model</td><td>@x.WorkstationCode - @x.WorkstationName</td><td><span class="badge @(x.Status=="Running"?"bg-success":x.Status=="Maintenance"?"bg-warning text-dark":x.Status=="Disabled"?"bg-secondary":"bg-primary")">@(x.Status=="Idle"?"閒置":x.Status=="Running"?"運轉中":x.Status=="Maintenance"?"維修中":x.Status=="Disabled"?"停用":x.Status)</span></td><td class="text-nowrap"><a asp-action="Edit" asp-route-id="@x.EquipmentCode" class="btn btn-sm btn-outline-primary">編輯</a> @if(x.Status!="Running"){<form asp-action="ChangeStatus" method="post" class="d-inline"><input type="hidden" name="code" value="@x.EquipmentCode"/><input type="hidden" name="status" value="@(x.Status=="Disabled"?"Idle":"Disabled")"/><button class="btn btn-sm btn-outline-secondary">@(x.Status=="Disabled"?"啟用":"停用")</button></form>}</td></tr>}
+@if(Model.Count==0){<tr><td colspan="7" class="text-center text-muted py-4">目前尚無設備資料，請先新增設備。</td></tr>}
+</tbody></table></div></div>
+<div class="alert alert-info mt-3 mb-0">設備狀態說明：閒置、運轉中、維修中、停用。運轉中狀態由派工開工／完工流程自動控制。</div>

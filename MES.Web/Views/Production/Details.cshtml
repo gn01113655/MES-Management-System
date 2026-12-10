@@ -1,0 +1,60 @@
+﻿@model MES.Web.Models.WorkOrderDto
+@{
+    ViewData["Title"] = "現場生產作業";
+    bool active = Model.Status is "Planned" or "InProgress";
+    var dispatches = ViewBag.Dispatches as List<MES.Web.Models.WorkOrderDispatchDto> ?? new();
+    var reports = ViewBag.Reports as List<MES.Web.Models.ProductionReportDto> ?? new();
+    var defectReasons = ViewBag.DefectReasons as List<MES.Web.Models.DefectReasonDto> ?? new();
+    var runningDispatchSteps = dispatches.Where(x => x.Status is "已派工" or "執行中").Select(x => x.WorkOrderRoutingStepId).ToHashSet();
+}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3"><div><h2 class="mb-1">現場生產作業：@Model.WorkOrderNo</h2><div class="text-muted">@Model.ProductCode - @Model.ProductName</div></div><div class="d-flex gap-2"><a asp-action="Index" class="btn btn-outline-secondary">返回生產看板</a><a asp-controller="WorkOrders" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-primary">工單資料</a></div></div>
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">工單狀態</div><h4>@(Model.Status == "Planned" ? "待生產" : Model.Status == "InProgress" ? "生產中" : Model.Status)</h4></div></div></div>
+        <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">計畫數量</div><h4>@Model.PlannedQuantity</h4></div></div></div>
+        <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">累計完工</div><h4>@Model.CompletedQuantity</h4></div></div></div>
+        <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">剩餘數量</div><h4>@Math.Max(0, Model.PlannedQuantity - Model.CompletedQuantity)</h4></div></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4" id="dispatch-steps"><div class="card-header bg-white fw-semibold d-flex justify-content-between"><span>製程途程與派工執行</span><a asp-action="DefectReasons" class="btn btn-sm btn-outline-secondary">不良原因管理</a></div><div class="card-body table-responsive">
+        @if (!Model.RoutingSteps.Any()) { <div class="alert alert-warning mb-0">此工單沒有製程途程。請先至製程管理設定產品途程，再建立新的工單。</div> }
+        else { <table class="table table-hover align-middle"><thead><tr><th>順序</th><th>製程</th><th>工作站</th><th>標準工時</th><th>製程狀態</th><th>派工狀態</th></tr></thead><tbody>
+            @foreach (var step in Model.RoutingSteps) {
+                var dispatch = dispatches.Where(x => x.WorkOrderRoutingStepId == step.Id).OrderByDescending(x => x.Id).FirstOrDefault();
+                <tr><td>@step.Sequence</td><td>@step.ProcessCode - @step.ProcessName</td><td>@step.WorkstationCode - @step.WorkstationName</td><td>@step.StandardTimeMinutes.ToString("0.###") 分／件</td><td><span class="badge @(step.Status == "Completed" ? "bg-success" : step.Status == "InProgress" ? "bg-primary" : "bg-secondary")">@(step.Status == "Pending" ? "待加工" : step.Status == "InProgress" ? "加工中" : "已完成")</span></td><td>@(dispatch?.Status ?? "尚未派工")</td></tr>
+                @if (active && step.Status == "Pending" && !runningDispatchSteps.Contains(step.Id)) {
+                    <tr class="table-light"><td colspan="6"><form asp-action="CreateDispatch" method="post" class="row g-2 align-items-end"><input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="WorkOrderRoutingStepId" value="@step.Id"/><input type="hidden" name="WorkstationCode" value="@step.WorkstationCode"/><div class="col-md-2"><label class="form-label small">派工站點</label><input class="form-control form-control-sm" value="@step.WorkstationCode - @step.WorkstationName" readonly/></div><div class="col-md-2"><label class="form-label small">設備</label>@{ var eqs = ViewBag.Equipments as List<MES.Web.Models.EquipmentDto> ?? new(); }<select name="EquipmentCode" class="form-select form-select-sm" required><option value="">選擇設備</option>@foreach(var e in eqs.Where(x=>x.WorkstationCode==step.WorkstationCode && x.Status=="Idle")){<option value="@e.EquipmentCode">@e.EquipmentCode - @e.EquipmentName</option>}</select></div><div class="col-md-2"><label class="form-label small">操作人員</label><input name="Operator" class="form-control form-control-sm" maxlength="50" required/></div><div class="col-md-3"><label class="form-label small">預計開始</label><input name="PlannedStartTime" type="datetime-local" class="form-control form-control-sm" value="@Model.PlannedStartDate.ToString("yyyy-MM-ddT08:00")" required/></div><div class="col-md-3"><label class="form-label small">預計結束</label><input name="PlannedEndTime" type="datetime-local" class="form-control form-control-sm" value="@Model.PlannedEndDate.ToString("yyyy-MM-ddT17:00")" required/></div><div class="col-md-2"><button class="btn btn-sm btn-primary w-100">建立派工</button></div><div class="col-12"><input name="Remark" class="form-control form-control-sm" placeholder="派工備註（選填）" maxlength="500"/></div></form></td></tr>
+                }
+                @if (dispatch != null && dispatch.Status == "已派工") {
+                    <tr class="table-light"><td colspan="6"><div class="d-flex justify-content-between align-items-center"><span class="small">派工單：@dispatch.DispatchNo｜設備：@(dispatch.EquipmentCode == null ? "未指定" : dispatch.EquipmentCode + " - " + (dispatch.EquipmentName ?? ""))｜操作人員：@dispatch.Operator｜預計：@dispatch.PlannedStartTime.ToString("MM/dd HH:mm") - @dispatch.PlannedEndTime.ToString("MM/dd HH:mm")</span><div class="d-flex gap-2"><form asp-action="DispatchAction" method="post"><input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="dispatchId" value="@dispatch.Id"/><input type="hidden" name="action" value="start"/><button class="btn btn-sm btn-outline-primary">現場開工</button></form><form asp-action="CancelDispatch" method="post" class="d-flex gap-1"><input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="dispatchId" value="@dispatch.Id"/><input name="reason" class="form-control form-control-sm" placeholder="取消原因" required maxlength="500"/><button class="btn btn-sm btn-outline-danger">取消派工</button></form></div></div></td></tr>
+                }
+                @if (dispatch != null && dispatch.Status == "執行中") {
+                    <tr class="table-light"><td colspan="6"><form asp-action="Report" method="post" class="row g-2 align-items-end"><input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="stepId" value="@step.Id"/><div class="col-md-2"><label class="form-label small">設備</label><input class="form-control form-control-sm" value="@(dispatch.EquipmentCode == null ? "未指定" : dispatch.EquipmentCode + " - " + (dispatch.EquipmentName ?? ""))" readonly/></div><div class="col-md-2"><label class="form-label small">操作人員</label><input name="operatorName" class="form-control form-control-sm" value="@dispatch.Operator" maxlength="50" required/></div><div class="col-md-2"><label class="form-label small">良品數量</label><input name="goodQuantity" type="number" min="0" value="0" class="form-control form-control-sm" required/></div><div class="col-md-2"><label class="form-label small">不良品數量</label><input name="defectQuantity" type="number" min="0" value="0" class="form-control form-control-sm" required/></div><div class="col-md-6"><label class="form-label small">報工備註</label><input name="remark" class="form-control form-control-sm" maxlength="500"/></div><div class="col-md-4"><label class="form-label small">不良代碼</label><select id="defectReasonSelect-@step.Id" name="defects[0].DefectCode" class="form-select form-select-sm defect-reason-select" data-reason-target="defectReasonName-@step.Id"><option value="">請選擇不良代碼</option>@foreach (var reason in defectReasons.Where(x => x.IsActive)) { <option value="@reason.DefectCode" data-name="@reason.DefectName">@reason.DefectCode - @reason.DefectName</option> }</select></div><div class="col-md-4"><label class="form-label small">不良原因</label><input id="defectReasonName-@step.Id" name="defects[0].DefectName" class="form-control form-control-sm" readonly/></div><div class="col-md-2"><label class="form-label small">不良數量</label><input name="defects[0].DefectQuantity" type="number" min="0" value="0" class="form-control form-control-sm"/></div><div class="col-md-2"><button class="btn btn-sm btn-success w-100">送出報工</button></div><div class="col-12 small text-muted">若有不良品，請選擇不良代碼並輸入該原因數量；不良原因數量加總必須等於不良品數量。可至不良原因管理維護選項。</div></form>
+                        <div class="d-flex justify-content-end mt-2"><form asp-action="DispatchAction" method="post"><input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="dispatchId" value="@dispatch.Id"/><input type="hidden" name="action" value="complete"/><button class="btn btn-sm btn-outline-success" onclick="return confirm('請確認此製程已有完成的報工紀錄。確定完成製程？')">完成製程站點</button></form></div></td></tr>
+                }
+            }
+        </tbody></table> }
+    </div></div>
+
+    <div class="card border-0 shadow-sm mb-4" id="production-reports"><div class="card-header bg-white fw-semibold">生產報工紀錄</div><div class="card-body table-responsive">
+        @if (!reports.Any()) { <div class="text-muted">目前尚無報工紀錄。</div> }
+        else { <table class="table table-sm table-hover align-middle"><thead><tr><th>報工單號</th><th>製程</th><th>工作站</th><th>設備</th><th>操作人員</th><th>開始時間</th><th>良品</th><th>不良品</th><th>狀態</th></tr></thead><tbody>@foreach (var r in reports.OrderByDescending(x => x.StartTime)) { <tr><td>@r.ReportNo</td><td>@r.Sequence. @r.ProcessName</td><td>@r.WorkstationName</td><td>@(r.EquipmentCode == null ? "—" : r.EquipmentCode + " - " + (r.EquipmentName ?? ""))</td><td>@r.Operator</td><td>@r.StartTime.ToString("yyyy/MM/dd HH:mm")</td><td class="text-success fw-semibold">@r.GoodQuantity</td><td class="text-danger fw-semibold">@r.DefectQuantity</td><td>@r.Status</td></tr> }</tbody></table> }
+    </div></div>
+
+    @if (active) {
+        <div class="card border-0 shadow-sm"><div class="card-body"><h5>工單完工登記</h5><p class="text-muted small">完成所有製程站點並確認累計產出後，才可登記工單完工數量。允許部分完工，累計不可超過計畫數量。</p><form asp-action="CompleteWorkOrder" method="post" class="row g-2 align-items-end"><input type="hidden" name="id" value="@Model.Id"/><div class="col-md-3"><label class="form-label">本次完工數量</label><input name="CompletedQuantity" type="number" min="1" max="@(Model.PlannedQuantity - Model.CompletedQuantity)" class="form-control" required/></div><div class="col-md-3"><button class="btn btn-success">登記工單完工</button></div></form></div></div>
+    }
+</div>
+
+<script>
+document.querySelectorAll('.defect-reason-select').forEach(function (select) {
+    select.addEventListener('change', function () {
+        const targetId = this.dataset.reasonTarget;
+        const target = document.getElementById(targetId);
+        const option = this.options[this.selectedIndex];
+        if (target) target.value = option ? (option.dataset.name || '') : '';
+    });
+});
+</script>

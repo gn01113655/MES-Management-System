@@ -1,0 +1,91 @@
+@model MES.Web.Models.QualityAbnormalityDto
+@{ ViewData["Title"] = "品質異常單明細"; }
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div><h2>品質異常單：@Model.AbnormalityNo</h2><p class="text-muted mb-0">追蹤原因、矯正處置與複驗結果</p></div>
+    <a asp-action="Abnormalities" class="btn btn-outline-secondary">返回異常清單</a>
+</div>
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+<div class="card mb-4">
+    <div class="card-header fw-bold">異常基本資料</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3"><div class="text-muted small">異常單號</div><strong>@Model.AbnormalityNo</strong></div>
+            <div class="col-md-3"><div class="text-muted small">工單</div><strong>@Model.WorkOrderNo</strong></div>
+            <div class="col-md-3"><div class="text-muted small">製程</div><strong>@Model.ProcessName</strong></div>
+            <div class="col-md-3"><div class="text-muted small">檢驗項目</div><strong>@Model.ItemName</strong></div>
+            <div class="col-md-3"><div class="text-muted small">IPQC 紀錄 ID</div><strong>@Model.InspectionRecordId</strong></div>
+            <div class="col-md-3"><div class="text-muted small">嚴重程度</div><strong>@Model.Severity</strong></div>
+            <div class="col-md-3"><div class="text-muted small">目前狀態</div><span class="badge bg-primary">@Model.Status</span></div>
+            <div class="col-md-3"><div class="text-muted small">通報時間</div><strong>@Model.ReportedAt.ToString("yyyy-MM-dd HH:mm")</strong></div>
+            <div class="col-12"><div class="text-muted small">異常描述</div>@(string.IsNullOrWhiteSpace(Model.AbnormalityDescription) ? "—" : Model.AbnormalityDescription)</div>
+        </div>
+    </div>
+</div>
+@if (Model.Status != "Closed")
+{
+<div class="card mb-4">
+    <div class="card-header fw-bold">異常單狀態流程</div>
+    <div class="card-body d-flex flex-wrap align-items-center gap-2">
+        @if (Model.Status == "Open") { <form asp-action="UpdateAbnormalityStatus" method="post"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="status" value="Processing" /><button class="btn btn-primary">開始處理</button></form> }
+        @if (Model.Status == "Processing") { <form asp-action="UpdateAbnormalityStatus" method="post"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="status" value="PendingReinspection" /><button class="btn btn-primary">送交複驗</button></form> }
+        @if (Model.Status == "Resolved") { <form asp-action="UpdateAbnormalityStatus" method="post"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="status" value="Closed" /><button class="btn btn-success">確認結案</button></form> }
+        <span class="text-muted small">流程：Open → Processing → PendingReinspection → Resolved → Closed；複驗 Fail 會退回 Processing。</span>
+    </div>
+</div>
+}
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold">新增處置紀錄</div>
+            <div class="card-body">
+                @if (Model.Status == "Closed") { <p class="text-muted mb-0">此異常單已結案，不可新增處置。</p> }
+                else {
+                <form asp-action="AddAbnormalityAction" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="mb-3"><label class="form-label">處置類型</label><select name="ActionType" class="form-select"><option value="Containment">暫時處置</option><option value="RootCause">原因分析</option><option value="Corrective">矯正措施</option><option value="Preventive">預防措施</option></select></div>
+                    <div class="mb-3"><label class="form-label">處置內容</label><textarea name="Description" class="form-control" rows="3" required maxlength="1000"></textarea></div>
+                    <div class="mb-3"><label class="form-label">負責人</label><input name="ResponsiblePerson" class="form-control" maxlength="50" /></div>
+                    <button class="btn btn-outline-primary">新增處置</button>
+                </form>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold">登錄複驗結果</div>
+            <div class="card-body">
+                @if (Model.Status != "PendingReinspection") { <p class="text-muted mb-0">請先將異常單狀態更新為「PendingReinspection」，再登錄複驗。</p> }
+                else {
+                <form asp-action="AddReinspection" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="mb-3"><label class="form-label">複驗結果</label><select name="InspectionResult" class="form-select"><option value="Pass">Pass（合格）</option><option value="Fail">Fail（不合格）</option></select></div>
+                    <div class="mb-3"><label class="form-label">測量值（選填）</label><input name="MeasuredValue" type="number" step="0.001" class="form-control" /></div>
+                    <div class="mb-3"><label class="form-label">檢驗人員</label><input name="Inspector" class="form-control" required maxlength="50" /></div>
+                    <div class="mb-3"><label class="form-label">備註</label><textarea name="Remark" class="form-control" rows="2"></textarea></div>
+                    <button class="btn btn-primary">送出複驗</button>
+                </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<div class="card mb-4">
+    <div class="card-header fw-bold">處置歷程</div>
+    <div class="card-body table-responsive">
+        <table class="table table-sm table-striped"><thead><tr><th>日期</th><th>類型</th><th>內容</th><th>負責人</th></tr></thead><tbody>
+        @if (Model.Actions.Count == 0) { <tr><td colspan="4" class="text-center text-muted">尚無處置紀錄</td></tr> }
+        @foreach (var a in Model.Actions.OrderBy(x => x.ActionDate)) { <tr><td>@a.ActionDate.ToString("yyyy-MM-dd HH:mm")</td><td>@a.ActionType</td><td>@a.Description</td><td>@a.ResponsiblePerson</td></tr> }
+        </tbody></table>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header fw-bold">複驗歷程</div>
+    <div class="card-body table-responsive">
+        <table class="table table-sm table-striped"><thead><tr><th>日期</th><th>結果</th><th>測量值</th><th>檢驗人員</th><th>備註</th></tr></thead><tbody>
+        @if (Model.Reinspections.Count == 0) { <tr><td colspan="5" class="text-center text-muted">尚無複驗紀錄</td></tr> }
+        @foreach (var r in Model.Reinspections.OrderBy(x => x.InspectedAt)) { <tr><td>@r.InspectedAt.ToString("yyyy-MM-dd HH:mm")</td><td><span class="badge @(r.InspectionResult == "Pass" ? "bg-success" : "bg-danger")">@r.InspectionResult</span></td><td>@r.MeasuredValue</td><td>@r.Inspector</td><td>@r.Remark</td></tr> }
+        </tbody></table>
+    </div>
+</div>

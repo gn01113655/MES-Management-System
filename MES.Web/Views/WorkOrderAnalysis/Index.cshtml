@@ -1,0 +1,54 @@
+@model MES.Web.Models.WorkOrderAnalysisDto
+@{
+    ViewData["Title"] = "工單與製程分析";
+    var start = ViewBag.StartDate as string ?? DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd");
+    var end = ViewBag.EndDate as string ?? DateTime.Today.ToString("yyyy-MM-dd");
+    string StatusLabel(string s) => s switch { "Planned" => "待生產", "InProgress" => "生產中", "Completed" => "已完工", "Cancelled" => "已取消", _ => s };
+}
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div><h2 class="fw-bold mb-1">工單與製程分析</h2><div class="text-muted">工單進度、逾期風險、製程產出與工作站績效</div></div>
+    </div>
+    <form method="get" class="card border-0 shadow-sm mb-4"><div class="card-body row g-3 align-items-end">
+        <div class="col-sm-4 col-lg-3"><label class="form-label">開始日期</label><input type="date" class="form-control" name="startDate" value="@start" /></div>
+        <div class="col-sm-4 col-lg-3"><label class="form-label">結束日期</label><input type="date" class="form-control" name="endDate" value="@end" /></div>
+        <div class="col-sm-4 col-lg-2"><button class="btn btn-primary w-100">查詢</button></div>
+    </div></form>
+    @if (ViewBag.Error != null) { <div class="alert alert-danger">@ViewBag.Error</div> }
+    @if (Model == null) { <div class="alert alert-warning">目前無法取得分析資料，請確認 API 服務已啟動。</div> }
+    else {
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">工單總數</div><div class="fs-2 fw-bold">@Model.TotalOrders</div><div class="small text-muted">依工單建立日期篩選</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">生產中工單</div><div class="fs-2 fw-bold text-primary">@Model.InProgressOrders</div><div class="small text-muted">待生產 @Model.PlannedOrders 筆</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">逾期未結工單</div><div class="fs-2 fw-bold text-danger">@Model.OverdueOrders</div><div class="small text-muted">以預計完工日與目前日期判斷</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">數量達成率</div><div class="fs-2 fw-bold">@Model.CompletionRate.ToString("N2")%</div><div class="small text-muted">完工 @Model.CompletedQuantity / 計畫 @Model.PlannedQuantity</div></div></div></div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-lg-5"><div class="card border-0 shadow-sm h-100"><div class="card-header bg-white fw-semibold">工單狀態分布</div><div class="card-body"><canvas id="statusChart" height="190"></canvas></div></div></div>
+        <div class="col-lg-7"><div class="card border-0 shadow-sm h-100"><div class="card-header bg-white fw-semibold">製程產出與良率</div><div class="card-body table-responsive"><table class="table table-hover align-middle"><thead><tr><th>製程</th><th class="text-end">報工良品</th><th class="text-end">不良</th><th class="text-end">良率</th><th class="text-end">平均週期(分)</th></tr></thead><tbody>
+        @foreach(var p in Model.Processes){<tr><td class="fw-semibold">@p.ProcessName</td><td class="text-end">@p.GoodQuantity</td><td class="text-end">@p.DefectQuantity</td><td class="text-end">@p.YieldRate.ToString("N2")%</td><td class="text-end">@(p.AverageCycleMinutes > 0 ? p.AverageCycleMinutes.ToString("N2") : "—")</td></tr>}
+        @if(!Model.Processes.Any()){<tr><td colspan="5" class="text-center text-muted">查詢區間沒有已報工資料</td></tr>}
+        </tbody></table></div></div></div>
+    </div>
+    <div class="card border-0 shadow-sm mb-4"><div class="card-header bg-white fw-semibold">工作站產出</div><div class="card-body table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>工作站</th><th class="text-end">派工筆數</th><th class="text-end">完成派工</th><th class="text-end">良品數</th><th class="text-end">不良數</th></tr></thead><tbody>
+    @foreach(var w in Model.Workstations){<tr><td>@w.WorkstationCode - @w.WorkstationName</td><td class="text-end">@w.DispatchCount</td><td class="text-end">@w.CompletedDispatchCount</td><td class="text-end">@w.GoodQuantity</td><td class="text-end">@w.DefectQuantity</td></tr>}
+    @if(!Model.Workstations.Any()){<tr><td colspan="5" class="text-center text-muted">查詢區間沒有工作站報工資料</td></tr>}
+    </tbody></table></div></div>
+    <div class="card border-0 shadow-sm"><div class="card-header bg-white fw-semibold">工單進度明細</div><div class="card-body table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>工單編號</th><th>產品</th><th>狀態</th><th>計畫期間</th><th class="text-end">計畫數量</th><th class="text-end">完工數量</th><th class="text-end">達成率</th><th>逾期</th></tr></thead><tbody>
+    @foreach(var w in Model.WorkOrders){<tr><td class="fw-semibold">@w.WorkOrderNo</td><td>@w.ProductCode<br/><small class="text-muted">@w.ProductName</small></td><td>@StatusLabel(w.Status)</td><td>@w.PlannedStartDate.ToString("yyyy/MM/dd") - @w.PlannedEndDate.ToString("yyyy/MM/dd")</td><td class="text-end">@w.PlannedQuantity</td><td class="text-end">@w.CompletedQuantity</td><td class="text-end">@w.CompletionRate.ToString("N1")%</td><td>@(w.IsOverdue ? "是" : "—")</td></tr>}
+    @if(!Model.WorkOrders.Any()){<tr><td colspan="8" class="text-center text-muted py-4">查詢區間沒有工單資料</td></tr>}
+    </tbody></table></div></div>
+    <div class="alert alert-info mt-3 small mb-0"><strong>統計口徑：</strong>工單清單與工單狀態統計依工單建立日期篩選；逾期以尚未完工/取消且預計完工日早於目前日期判斷。製程及工作站報工產出依報工開始時間篩選；派工筆數依派工時間獨立篩選，不受工單建立日期限制。製程工單數為當期有報工或派工事件的不同工單數。良率＝良品數 ÷（良品數＋不良數）；平均週期只計算有開始及結束時間的報工。這些指標分別反映工單建立、現場報工與派工紀錄，不代表同一批次的完全對帳結果。</div>
+    }
+</div>
+@section Scripts {
+@if(Model != null) {
+<script>
+(() => {
+ const rows = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StatusSummary.Select(x => new { label = x.Status switch { "Planned" => "待生產", "InProgress" => "生產中", "Completed" => "已完工", "Cancelled" => "已取消", _ => x.Status }, count=x.Count })));
+ const el=document.getElementById('statusChart'); if(!el || !rows.length || typeof Chart==='undefined') return;
+ new Chart(el,{type:'doughnut',data:{labels:rows.map(x=>x.label),datasets:[{data:rows.map(x=>x.count),borderWidth:1}]},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});
+})();
+</script>
+}
+}

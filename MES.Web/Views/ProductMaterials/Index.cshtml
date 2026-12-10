@@ -1,0 +1,11 @@
+﻿@model List<MES.Web.Models.ProductMaterialDto>
+@{ ViewData["Title"] = "BOM 管理"; var products = ViewBag.Products as List<MES.Web.Models.ProductDto> ?? new(); string selected = ViewBag.SelectedProduct as string ?? ""; }
+<h2 class="mb-4"><i class="bi bi-diagram-3 me-2"></i>BOM 管理</h2>
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+<form method="get" class="card card-body mb-3"><div class="row g-2 align-items-end"><div class="col-md-6"><label class="form-label">選擇產品</label><select name="productCode" class="form-select"><option value="">請選擇產品</option>@foreach (var p in products) { <option value="@p.ProductCode" selected="@(selected == p.ProductCode)">@p.ProductCode - @p.ProductName</option> }</select></div><div class="col-auto"><button class="btn btn-primary">查詢 BOM</button></div>@if (!string.IsNullOrWhiteSpace(selected)) { <div class="col-auto"><a asp-action="Create" asp-route-productCode="@selected" class="btn btn-success">新增 BOM 物料</a></div> }</div></form>
+<div class="table-responsive"><table class="table table-bordered table-hover bg-white align-middle"><thead class="table-dark"><tr><th>BOM 編號</th><th>物料編號</th><th>物料名稱</th><th>規格</th><th>單位</th><th>單位產品用量</th><th>操作</th></tr></thead><tbody>
+@if (string.IsNullOrWhiteSpace(selected)) { <tr><td colspan="7" class="text-center text-muted py-4">請先選擇產品查詢 BOM</td></tr> }
+else if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">此產品尚未設定 BOM</td></tr> }
+@foreach (var b in Model) { <tr><td>@b.Id</td><td>@b.MaterialCode</td><td>@b.Material?.MaterialName</td><td>@b.Material?.Specification</td><td>@b.Material?.Unit</td><td>@b.RequiredQuantity.ToString("0.###")</td><td class="text-nowrap"><a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-sm btn-warning">編輯</a><form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('確定刪除此 BOM 明細？');"><input type="hidden" name="id" value="@b.Id" /><input type="hidden" name="productCode" value="@b.ProductCode" /><button class="btn btn-sm btn-danger">刪除</button></form></td></tr> }
+</tbody></table></div>

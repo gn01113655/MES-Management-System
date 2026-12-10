@@ -1,0 +1,9 @@
+@model MES.Web.Models.WorkstationDto
+@{ var isNew=string.IsNullOrWhiteSpace(Model.WorkstationCode); ViewData["Title"]=isNew?"新增工作站":"編輯工作站"; }
+<div class="container py-4" style="max-width:700px"><h2>@ViewData["Title"]</h2><div class="card border-0 shadow-sm"><div class="card-body">
+<form asp-action="SaveWorkstation" method="post"><input type="hidden" name="isNew" value="@isNew"/><div asp-validation-summary="All" class="text-danger"></div>
+<div class="mb-3"><label asp-for="WorkstationCode" class="form-label">工作站編號</label><input asp-for="WorkstationCode" class="form-control" readonly="@(!isNew)"/><span asp-validation-for="WorkstationCode" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="WorkstationName" class="form-label">工作站名稱</label><input asp-for="WorkstationName" class="form-control"/></div>
+<div class="mb-3"><label asp-for="Location" class="form-label">位置</label><input asp-for="Location" class="form-control"/></div>
+<div class="mb-3"><label class="form-label">狀態</label><select asp-for="Status" class="form-select"><option value="Active">啟用</option><option value="Inactive">停用</option></select></div>
+<button class="btn btn-primary">儲存</button> <a asp-action="Workstations" class="btn btn-outline-secondary">返回</a></form></div></div></div>

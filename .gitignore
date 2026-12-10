@@ -1,0 +1,37 @@
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# Publish output
+publish/
+artifacts/
+
+# NuGet
+*.nupkg
+.nuget/
+
+# Logs
+*.log
+
+# Sensitive configuration
+**/appsettings*.json
+**/secrets.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# FTP Publish Profiles
+**/Properties/PublishProfiles/*.pubxml

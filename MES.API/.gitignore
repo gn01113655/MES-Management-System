@@ -1,0 +1,11 @@
+# Local secrets and environment-specific settings
+appsettings.*.local.json
+appsettings.Local.json
+.env
+.env.*
+!.env.example
+
+# Build output and runtime logs
+bin/
+obj/
+Logs/

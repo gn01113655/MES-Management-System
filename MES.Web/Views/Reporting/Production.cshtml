@@ -1,0 +1,59 @@
+@model MES.Web.Models.ProductionPerformanceViewModel
+@{
+    ViewData["Title"] = "生產績效報表";
+    var s = Model.Summary;
+    var trend = System.Text.Json.JsonSerializer.Serialize(s.DailyTrend.Select(x => new { date = x.Date.ToString("MM/dd"), good = x.GoodQuantity, defect = x.DefectQuantity }));
+}
+<style>
+.report-page{color:#172b46}.report-hero{background:linear-gradient(115deg,#102b4d,#174875);color:#fff;border-radius:12px;padding:12px 20px;box-shadow:0 5px 16px rgba(16,43,77,.10)}.report-hero h2{font-size:1.35rem;line-height:1.25}.report-hero .text-white-50{font-size:.82rem}
+.report-hero .eyebrow{font-size:.72rem;letter-spacing:.14em;color:#a9c8e8}.report-panel{border:1px solid #e4ebf3;border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(20,48,80,.045)}
+.report-kpi{border-left:3px solid #2c79c7}.report-kpi .label{color:#708198;font-size:.82rem}.report-kpi .value{font-size:1.85rem;font-weight:750;color:#17385e;letter-spacing:-.03em}.report-kpi .unit{font-size:.8rem;color:#71839a}.report-muted{color:#71839a}.report-table thead th{background:#f3f7fb;color:#63758c;font-size:.76rem;font-weight:650;white-space:nowrap;border-bottom:1px solid #e3ebf3}.report-table td{font-size:.86rem;vertical-align:middle}.report-chip{background:#eaf3fc;color:#245d94;border-radius:30px;padding:5px 10px;font-size:.75rem}.report-filter .form-control{border-color:#dce5ef}.report-chart-wrap{height:290px;position:relative}
+</style>
+<div class="report-page">
+    <div class="report-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div><div class="eyebrow mb-2">MANUFACTURING INTELLIGENCE / PRODUCTION</div><h2 class="h3 fw-bold mb-1">生產績效報表</h2><div class="text-white-50 small">掌握計畫產量、實際報工、良品產出與工單達成情形</div></div>
+            <span class="badge rounded-pill text-bg-light px-3 py-2">PRODUCTION PERFORMANCE</span>
+        </div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+    <div class="report-panel p-3 mb-4">
+        <form method="get" class="row g-3 align-items-end report-filter">
+            <div class="col-sm-4 col-lg-3"><label class="form-label small fw-semibold">開始日期</label><input class="form-control" type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-sm-4 col-lg-3"><label class="form-label small fw-semibold">結束日期</label><input class="form-control" type="date" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-sm-4 col-lg-2 d-grid"><button class="btn btn-primary"><i class="bi bi-search me-1"></i>查詢報表</button></div>
+            <div class="col-lg-4 text-lg-end"><span class="report-muted small">統計期間：@Model.StartDate.ToString("yyyy/MM/dd") – @Model.EndDate.ToString("yyyy/MM/dd")</span></div>
+        </form>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="report-panel report-kpi p-3 h-100"><div class="label">計畫生產量</div><div class="value">@s.PlannedQuantity.ToString("N0")</div><div class="unit">期間排程工單計畫量</div></div></div>
+        <div class="col-6 col-xl-3"><div class="report-panel report-kpi p-3 h-100"><div class="label">實際報工量</div><div class="value">@s.ReportedQuantity.ToString("N0")</div><div class="unit">良品 + 不良品</div></div></div>
+        <div class="col-6 col-xl-3"><div class="report-panel report-kpi p-3 h-100"><div class="label">工單達成率</div><div class="value">@s.AchievementRate.ToString("N2")<span class="unit">%</span></div><div class="unit">實際報工量 ÷ 計畫量</div></div></div>
+        <div class="col-6 col-xl-3"><div class="report-panel report-kpi p-3 h-100"><div class="label">生產良率</div><div class="value">@s.YieldRate.ToString("N2")<span class="unit">%</span></div><div class="unit">良品量 ÷ 實際報工量</div></div></div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-8"><div class="report-panel p-3 h-100"><div class="d-flex justify-content-between align-items-center mb-3"><div><h3 class="h6 fw-bold mb-1">每日生產趨勢</h3><div class="report-muted small">依已完成報工的完工日期統計</div></div><span class="report-chip">良品 / 不良品</span></div><div class="report-chart-wrap"><canvas id="productionTrend"></canvas></div></div></div>
+        <div class="col-12 col-xl-4"><div class="report-panel p-3 h-100"><h3 class="h6 fw-bold mb-3">工單概況</h3><div class="d-flex justify-content-between py-3 border-bottom"><span class="report-muted">期間工單數</span><strong>@s.WorkOrderCount</strong></div><div class="d-flex justify-content-between py-3 border-bottom"><span class="report-muted">已完工工單</span><strong class="text-success">@s.CompletedWorkOrderCount</strong></div><div class="d-flex justify-content-between py-3 border-bottom"><span class="report-muted">良品數量</span><strong>@s.GoodQuantity.ToString("N0")</strong></div><div class="d-flex justify-content-between py-3"><span class="report-muted">不良品數量</span><strong class="text-danger">@s.DefectQuantity.ToString("N0")</strong></div></div></div>
+    </div>
+    <div class="report-panel p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3"><div><h3 class="h6 fw-bold mb-1">工單生產明細</h3><div class="report-muted small">顯示查詢期間排程涵蓋的工單與期間內已完成報工量</div></div><span class="report-chip">@s.WorkOrders.Count 筆工單</span></div>
+        <div class="table-responsive"><table class="table report-table table-hover mb-0"><thead><tr><th>工單編號</th><th>產品</th><th class="text-end">計畫量</th><th class="text-end">良品</th><th class="text-end">不良品</th><th class="text-end">報工量</th><th>工單狀態</th><th>預計完工日</th></tr></thead><tbody>
+        @foreach (var w in s.WorkOrders) { <tr><td class="fw-semibold">@w.WorkOrderNo</td><td>@w.ProductCode <span class="report-muted">@w.ProductName</span></td><td class="text-end">@w.PlannedQuantity.ToString("N0")</td><td class="text-end text-success">@w.GoodQuantity.ToString("N0")</td><td class="text-end text-danger">@w.DefectQuantity.ToString("N0")</td><td class="text-end fw-semibold">@w.ReportedQuantity.ToString("N0")</td><td><span class="report-chip">@w.Status</span></td><td>@w.PlannedEndDate.ToString("yyyy/MM/dd")</td></tr> }
+        @if (!s.WorkOrders.Any()) { <tr><td colspan="8" class="text-center report-muted py-4">此查詢期間沒有符合條件的工單。</td></tr> }
+        </tbody></table></div>
+    </div>
+    <div class="small report-muted mt-3">統計口徑：僅納入狀態為「已完成」且完工時間落在查詢區間內的現場報工。計畫量依查詢區間內排程日期與查詢期間重疊的工單計畫量加總；若工單跨越多個查詢區間，計畫量可能在不同區間重複呈現，解讀時請留意。</div>
+</div>
+@section Scripts {
+<script>
+(() => {
+ const points = @Html.Raw(trend);
+ const el = document.getElementById('productionTrend');
+ if (!el || typeof Chart === 'undefined') return;
+ new Chart(el,{type:'bar',data:{labels:points.map(x=>x.date),datasets:[
+  {label:'良品',data:points.map(x=>x.good),backgroundColor:'#397fc2',borderRadius:5},
+  {label:'不良品',data:points.map(x=>x.defect),backgroundColor:'#e17b83',borderRadius:5}
+ ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:'#edf1f6'}}}}});
+})();
+</script>
+}

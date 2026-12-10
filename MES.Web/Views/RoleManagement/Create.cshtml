@@ -1,0 +1,13 @@
+@model MES.Web.ViewModels.CreateManagedRoleViewModel
+@{ ViewData["Title"] = "新增角色"; }
+<div class="mb-4"><a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left"></i> 返回角色管理</a><h2 class="mt-2 mb-1">新增自訂角色</h2><p class="text-muted mb-0">建立後可進入權限設定，指定此角色可使用的 MES 功能</p></div>
+<div class="card border-0 shadow-sm"><div class="card-body p-4">
+<form asp-action="Create" method="post">@Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="RoleCode" class="form-label">角色代碼</label><input asp-for="RoleCode" class="form-control" maxlength="50" placeholder="例如：DEMO_VIEWER" required /><div class="form-text">以英文字母開頭，只能使用英文字母、數字、底線或連字號。</div><span asp-validation-for="RoleCode" class="text-danger"></span></div>
+        <div class="col-md-6"><label asp-for="RoleName" class="form-label">角色名稱</label><input asp-for="RoleName" class="form-control" maxlength="100" required /><span asp-validation-for="RoleName" class="text-danger"></span></div>
+        <div class="col-12"><label asp-for="Description" class="form-label">角色描述</label><textarea asp-for="Description" class="form-control" rows="3" maxlength="500"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+    </div>
+    <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary">建立角色</button><a asp-action="Index" class="btn btn-outline-secondary">取消</a></div>
+</form></div></div>

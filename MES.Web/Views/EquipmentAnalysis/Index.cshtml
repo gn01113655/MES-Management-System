@@ -1,0 +1,67 @@
+@model MES.Web.Models.EquipmentAnalysisViewModel
+@{
+    ViewData["Title"] = "設備績效分析";
+    var summary = Model.Summary;
+    string StatusText(string status) => status switch { "Idle" => "閒置", "Running" => "運轉中", "Maintenance" => "保養／維修中", "Disabled" => "停用", _ => status };
+    var chartRows = System.Text.Json.JsonSerializer.Serialize(summary.Equipments.Select(x => new { code = x.EquipmentCode, utilization = x.UtilizationRate, oee = x.OeeRate }));
+}
+<style>
+.equip-page{color:#172b46}.equip-hero{background:linear-gradient(115deg,#102b4d,#174875);color:#fff;border-radius:12px;padding:12px 20px;box-shadow:0 5px 16px rgba(16,43,77,.10)}.equip-hero h2{font-size:1.35rem;line-height:1.25}.equip-hero .text-white-50{font-size:.82rem}
+.equip-panel{border:1px solid #e4ebf3;border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(20,48,80,.045)}
+.equip-kpi{border-left:3px solid #2c79c7}.equip-kpi .label{color:#708198;font-size:.82rem}.equip-kpi .value{font-size:1.8rem;font-weight:750;color:#17385e;letter-spacing:-.03em}.equip-kpi .unit{font-size:.78rem;color:#71839a}
+.equip-muted{color:#71839a}.equip-table thead th{background:#f3f7fb;color:#63758c;font-size:.74rem;font-weight:650;white-space:nowrap;border-bottom:1px solid #e3ebf3}.equip-table td{font-size:.82rem;vertical-align:middle}.equip-chip{background:#eaf3fc;color:#245d94;border-radius:30px;padding:5px 10px;font-size:.73rem}.equip-chart{height:280px;position:relative}
+</style>
+<div class="equip-page">
+ <div class="equip-hero mb-4"><div class="d-flex flex-wrap justify-content-between align-items-end gap-3"><div><div class="small mb-2" style="letter-spacing:.14em;color:#a9c8e8">MANUFACTURING INTELLIGENCE / EQUIPMENT</div><h2 class="h3 fw-bold mb-1">設備績效分析</h2><div class="text-white-50 small">整合設備稼動、OEE 估算、故障維修與預防保養紀錄</div></div><a asp-controller="Equipment" asp-action="Index" class="btn btn-light btn-sm">設備主檔 <i class="bi bi-arrow-up-right ms-1"></i></a></div></div>
+ @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+ <div class="equip-panel p-3 mb-4"><form method="get" class="row g-3 align-items-end">
+  <div class="col-sm-4 col-lg-3"><label class="form-label small fw-semibold">開始日期</label><input type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control"/></div>
+  <div class="col-sm-4 col-lg-3"><label class="form-label small fw-semibold">結束日期</label><input type="date" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control"/></div>
+  <div class="col-sm-4 col-lg-4"><label class="form-label small fw-semibold">設備</label><select name="equipmentCode" class="form-select"><option value="">全部設備</option>@foreach(var e in Model.EquipmentOptions){<option value="@e.EquipmentCode" selected="@(Model.EquipmentCode == e.EquipmentCode ? "selected" : null)">@e.EquipmentCode - @e.EquipmentName</option>}</select></div>
+  <div class="col-lg-2 d-grid"><button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>查詢分析</button></div>
+ </form></div>
+ <div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="equip-panel equip-kpi p-3 h-100"><div class="label">整體設備稼動率</div><div class="value">@summary.UtilizationRate.ToString("N2")<span class="unit">%</span></div><div class="unit">運轉 @summary.TotalOperatingHours.ToString("N2") / 排定 @summary.TotalPlannedHours.ToString("N2") 小時</div></div></div>
+  <div class="col-6 col-xl-3"><div class="equip-panel equip-kpi p-3 h-100"><div class="label">整體 OEE</div><div class="value">@(summary.OeeRate.HasValue ? summary.OeeRate.Value.ToString("N2") + "%" : "—")</div><div class="unit">@(summary.OeeRate.HasValue ? "僅彙總具備完整資料的設備" : "目前資料不足，暫不計算")</div></div></div>
+  <div class="col-6 col-xl-3"><div class="equip-panel equip-kpi p-3 h-100"><div class="label">故障停機時間</div><div class="value text-danger">@summary.FaultDowntimeHours.ToString("N2")<span class="unit"> 小時</span></div><div class="unit">故障通報 @summary.FaultCount 筆</div></div></div>
+  <div class="col-6 col-xl-3"><div class="equip-panel equip-kpi p-3 h-100"><div class="label">MTBF / MTTR</div><div class="value" style="font-size:1.35rem">@(summary.MtbfHours.HasValue ? summary.MtbfHours.Value.ToString("N1") : "—") / @(summary.MttrHours.HasValue ? summary.MttrHours.Value.ToString("N1") : "—")</div><div class="unit">平均故障間隔 / 平均修復時間（小時）</div></div></div>
+ </div>
+ <div class="row g-3 mb-4">
+  <div class="col-12 col-xl-7"><div class="equip-panel p-3 h-100"><div class="mb-3"><h3 class="h6 fw-bold mb-1">設備稼動率比較</h3><div class="equip-muted small">運轉時間 ÷ 派工預計時間</div></div><div class="equip-chart"><canvas id="utilizationChart"></canvas></div></div></div>
+  <div class="col-12 col-xl-5"><div class="equip-panel p-3 h-100"><div class="mb-3"><h3 class="h6 fw-bold mb-1">設備 OEE 比較</h3><div class="equip-muted small">只顯示具備計算所需資料的設備</div></div><div class="equip-chart"><canvas id="oeeChart"></canvas></div></div></div>
+ </div>
+ <div class="row g-3 mb-4">
+  <div class="col-12 col-xl-7"><div class="equip-panel p-3 h-100"><h3 class="h6 fw-bold mb-3">故障與保養概況</h3>
+   <div class="d-flex justify-content-between py-2 border-bottom"><span class="equip-muted">故障停機</span><strong>@summary.FaultDowntimeHours.ToString("N2") 小時</strong></div>
+   <div class="d-flex justify-content-between py-2 border-bottom"><span class="equip-muted">保養停機（開始至完成／目前）</span><strong>@summary.MaintenanceDowntimeHours.ToString("N2") 小時</strong></div>
+   <div class="d-flex justify-content-between py-2 border-bottom"><span class="equip-muted">保養筆數 / 已完成</span><strong>@summary.MaintenanceCount / @summary.CompletedMaintenanceCount</strong></div>
+   <div class="d-flex justify-content-between py-2 border-bottom"><span class="equip-muted">故障維修費用</span><strong>@summary.TotalRepairCost.ToString("N2") 元</strong></div>
+   <div class="d-flex justify-content-between py-2"><span class="equip-muted">預防保養費用</span><strong>@summary.TotalMaintenanceCost.ToString("N2") 元</strong></div>
+  </div></div>
+  <div class="col-12 col-xl-5"><div class="equip-panel p-3 h-100"><h3 class="h6 fw-bold mb-3">OEE 計算組成</h3>
+   <div class="d-flex justify-content-between py-3 border-bottom"><span class="equip-muted">可用率 Availability</span><strong>@(summary.OeeAvailabilityRate.HasValue ? summary.OeeAvailabilityRate.Value.ToString("N2") + "%" : "—")</strong></div>
+   <div class="d-flex justify-content-between py-3 border-bottom"><span class="equip-muted">績效率 Performance</span><strong class="@(summary.OeePerformanceWarning ? "text-danger" : "")">@(summary.OeePerformanceRate.HasValue ? summary.OeePerformanceRate.Value.ToString("N2") + "%" : "—")</strong></div>
+   @if(summary.OeePerformanceWarning){<div class="alert alert-warning py-2 px-3 mt-2 mb-0 small"><i class="bi bi-exclamation-triangle-fill me-1"></i><strong>績效率異常警示：</strong>原始績效率超過 100%，已保留原始數值；請確認標準工時、報工數量及派工執行時間。</div>}
+   <div class="d-flex justify-content-between py-3"><span class="equip-muted">良品率 Quality</span><strong>@(summary.OeeQualityRate.HasValue ? summary.OeeQualityRate.Value.ToString("N2") + "%" : "—")</strong></div>
+   <div class="small equip-muted mt-2">@summary.OeeDataStatus</div>
+  </div></div>
+ </div>
+ <div class="equip-panel p-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3"><div><h3 class="h6 fw-bold mb-1">設備績效明細</h3><div class="equip-muted small">OEE 無法計算時顯示「—」；績效率超過 100% 時保留原值並標示警示</div></div><span class="equip-chip">@summary.Equipments.Count 台設備</span></div>
+  <div class="table-responsive"><table class="table equip-table table-hover mb-0"><thead><tr><th>設備</th><th>工作站</th><th>狀態</th><th class="text-end">排定工時</th><th class="text-end">實際運轉</th><th class="text-end">稼動率</th><th class="text-end">績效率</th><th>績效率狀態</th><th class="text-end">OEE</th><th class="text-end">故障停機</th><th class="text-end">故障次數</th><th class="text-end">保養完成</th><th class="text-end">維修費用</th></tr></thead><tbody>
+  @foreach(var x in summary.Equipments.OrderByDescending(x=>x.UtilizationRate)){<tr><td><strong>@x.EquipmentCode</strong><div class="equip-muted small">@x.EquipmentName</div></td><td>@x.WorkstationCode</td><td><span class="equip-chip">@StatusText(x.Status)</span></td><td class="text-end">@x.PlannedHours.ToString("N2")</td><td class="text-end">@x.OperatingHours.ToString("N2")</td><td class="text-end fw-semibold">@x.UtilizationRate.ToString("N2")%</td><td class="text-end fw-semibold @(x.OeePerformanceWarning ? "text-danger" : "")">@(x.OeePerformanceRate.HasValue ? x.OeePerformanceRate.Value.ToString("N2") + "%" : "—")</td><td>@if(x.OeePerformanceWarning){<span class="badge bg-warning text-dark">超過 100%・需確認</span>}else if(x.OeePerformanceRate.HasValue){<span class="badge bg-success">正常</span>}else{<span class="equip-muted">資料不足</span>}</td><td class="text-end fw-semibold">@(x.OeeRate.HasValue ? x.OeeRate.Value.ToString("N2") + "%" : "—")</td><td class="text-end">@x.FaultDowntimeHours.ToString("N2")</td><td class="text-end">@x.FaultCount</td><td class="text-end">@x.CompletedMaintenanceCount / @x.MaintenanceCount</td><td class="text-end">@x.RepairCost.ToString("N2")</td></tr>}
+  @if(!summary.Equipments.Any()){<tr><td colspan="13" class="text-center equip-muted py-4">查詢區間內沒有設備資料。</td></tr>}
+  </tbody></table></div>
+ </div>
+ <div class="small equip-muted mt-3">
+  <strong>統計口徑：</strong>稼動率以派工預計工時為分母，實際運轉取派工實際開始至完成時間（未完成則計至目前時間）。OEE 以可用率 × 績效率 × 良品率估算：績效率使用 WorkOrderRoutingStep.StandardTimeMinutes × 已完成報工數量推估理想工時；只納入有排定工時、實際運轉、已完成報工數量及有效標準工時的設備。這是依現有 MES 欄位推估的 OEE，不等同設備控制器實測 OEE。故障停機依故障通報的 DowntimeMinutes 加總；MTBF / MTTR 亦為依現有故障紀錄估算。
+ </div>
+</div>
+@section Scripts {
+<script>
+(()=>{const rows=@Html.Raw(chartRows);if(typeof Chart==='undefined')return;
+const u=document.getElementById('utilizationChart');if(u&&rows.length)new Chart(u,{type:'bar',data:{labels:rows.map(x=>x.code),datasets:[{label:'稼動率 (%)',data:rows.map(x=>x.utilization),backgroundColor:'#397fc2',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,title:{display:true,text:'稼動率 (%)'},grid:{color:'#edf1f6'}},y:{grid:{display:false}}}}});
+const eligible=rows.filter(x=>x.oee!==null);const o=document.getElementById('oeeChart');if(o&&eligible.length)new Chart(o,{type:'bar',data:{labels:eligible.map(x=>x.code),datasets:[{label:'OEE (%)',data:eligible.map(x=>x.oee),backgroundColor:'#36a3a0',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:(ctx)=>'OEE: '+ctx.raw+'%'}}},scales:{x:{beginAtZero:true,title:{display:true,text:'OEE (%)'},grid:{color:'#edf1f6'}},y:{grid:{display:false}}}}});
+})();
+</script>
+}

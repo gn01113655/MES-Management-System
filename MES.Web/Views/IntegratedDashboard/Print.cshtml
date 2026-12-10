@@ -1,0 +1,38 @@
+@model MES.Web.Models.IntegratedDashboardViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"/><title>MES 綜合管理報表</title>
+<style>
+body{font-family:"Microsoft JhengHei",sans-serif;color:#172033;margin:24px;font-size:12px}h1{font-size:22px;margin:0 0 6px}h2{font-size:15px;border-bottom:1px solid #ccd3dd;padding-bottom:5px;margin-top:20px}.meta{color:#526071;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi{border:1px solid #d7dde5;border-radius:6px;padding:10px}.kpi span{display:block;color:#667085}.kpi strong{display:block;font-size:20px;margin-top:5px}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #d7dde5;padding:6px;text-align:left}th{background:#f0f3f7}.note{margin-top:18px;color:#526071;font-size:10px}.actions{margin-bottom:16px}@@media print{.actions{display:none}body{margin:12mm}.grid{break-inside:avoid}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}
+</style></head><body>
+<div class="actions"><button onclick="window.print()">列印 / 另存為 PDF</button></div>
+<h1>MES 綜合管理報表</h1><div class="meta">統計區間：@Model.StartDate.ToString("yyyy/MM/dd") ～ @Model.EndDate.ToString("yyyy/MM/dd")　　產生時間：@DateTime.Now.ToString("yyyy/MM/dd HH:mm")</div>
+@if(Model.Warnings.Any()){<h2>資料載入提醒</h2><ul>@foreach(var warning in Model.Warnings){<li>@warning</li>}</ul><p><strong>注意：</strong>載入失敗的模組不以 0 代替，相關欄位會顯示「載入失敗」。</p>}
+<h2>營運核心指標</h2><div class="grid">
+<div class="kpi"><span>生產報工數量</span><strong>@(Model.ProductionLoaded ? Model.Production.ReportedQuantity.ToString() : "載入失敗")</strong></div>
+<div class="kpi"><span>生產良率</span><strong>@(Model.ProductionLoaded ? Model.Production.YieldRate.ToString("N2") : "載入失敗")%</strong></div>
+<div class="kpi"><span>品質檢驗通過率</span><strong>@(Model.QualityLoaded ? Model.Quality.PassRate.ToString("N2") : "載入失敗")%</strong></div>
+<div class="kpi"><span>設備稼動率</span><strong>@(Model.EquipmentLoaded ? Model.Equipment.UtilizationRate.ToString("N2") : "載入失敗")%</strong></div>
+<div class="kpi"><span>啟用物料數</span><strong>@(Model.InventoryLoaded ? Model.Inventory.MaterialCount.ToString() : "載入失敗")</strong></div>
+<div class="kpi"><span>低庫存物料</span><strong>@(Model.InventoryLoaded ? Model.Inventory.LowStockCount.ToString() : "載入失敗")</strong></div>
+<div class="kpi"><span>工單總數</span><strong>@(Model.WorkOrdersLoaded ? Model.WorkOrders.TotalOrders.ToString() : "載入失敗")</strong></div>
+<div class="kpi"><span>逾期未結工單</span><strong>@(Model.WorkOrdersLoaded ? Model.WorkOrders.OverdueOrders.ToString() : "載入失敗")</strong></div>
+</div>
+@if(Model.ProductionLoaded){<h2>生產績效</h2><table><tr><th>計畫數量</th><th>報工數量</th><th>良品數</th><th>不良數</th><th>達成率</th><th>良率</th></tr><tr><td>@Model.Production.PlannedQuantity</td><td>@Model.Production.ReportedQuantity</td><td>@Model.Production.GoodQuantity</td><td>@Model.Production.DefectQuantity</td><td>@Model.Production.AchievementRate.ToString("N2")%</td><td>@(Model.ProductionLoaded ? Model.Production.YieldRate.ToString("N2") : "載入失敗")%</td></tr></table>}else{<p>生產績效資料載入失敗。</p>}
+@if(Model.QualityLoaded || Model.EquipmentLoaded){
+<h2>品質與設備</h2><table><tr><th>檢驗數</th><th>通過</th><th>不合格</th><th>未結異常</th><th>故障次數</th><th>停機小時</th><th>OEE</th></tr><tr>
+<td>@(Model.QualityLoaded ? Model.Quality.InspectionCount.ToString() : "載入失敗")</td>
+<td>@(Model.QualityLoaded ? Model.Quality.PassCount.ToString() : "載入失敗")</td>
+<td>@(Model.QualityLoaded ? Model.Quality.FailCount.ToString() : "載入失敗")</td>
+<td>@(Model.QualityLoaded ? Model.Quality.OpenAbnormalityCount.ToString() : "載入失敗")</td>
+<td>@(Model.EquipmentLoaded ? Model.Equipment.FaultCount.ToString() : "載入失敗")</td>
+<td>@(Model.EquipmentLoaded ? Model.Equipment.FaultDowntimeHours.ToString("N2") : "載入失敗")</td>
+<td>@(Model.EquipmentLoaded ? (Model.Equipment.OeeRate.HasValue ? Model.Equipment.OeeRate.Value.ToString("N2")+"%" : "資料不足") : "載入失敗")</td>
+</tr></table>
+@if(Model.EquipmentLoaded && Model.Equipment.OeePerformanceWarning){<p><strong>設備績效率異常警示：</strong>績效率 @Model.Equipment.OeePerformanceRate?.ToString("N2")%，已保留原始值，請確認標準工時、報工數量及派工執行時間。</p>}
+}else{<p>品質與設備資料皆載入失敗。</p>}
+<h2>庫存與工單</h2><table><tr><th>物料異動筆數</th><th>低庫存物料</th><th>工單數</th><th>待生產</th><th>生產中</th><th>已完工</th><th>工單數量達成率</th></tr><tr><td>@(Model.InventoryLoaded ? Model.Inventory.TransactionCount.ToString() : "載入失敗")</td><td>@(Model.InventoryLoaded ? Model.Inventory.LowStockCount.ToString() : "載入失敗")</td><td>@(Model.WorkOrdersLoaded ? Model.WorkOrders.TotalOrders.ToString() : "載入失敗")</td><td>@(Model.WorkOrdersLoaded ? Model.WorkOrders.PlannedOrders.ToString() : "載入失敗")</td><td>@(Model.WorkOrdersLoaded ? Model.WorkOrders.InProgressOrders.ToString() : "載入失敗")</td><td>@(Model.WorkOrdersLoaded ? Model.WorkOrders.CompletedOrders.ToString() : "載入失敗")</td><td>@(Model.WorkOrdersLoaded ? Model.WorkOrders.CompletionRate.ToString("N2") : "載入失敗")%</td></tr></table>
+<div class="note">說明：庫存價值因缺少物料單位成本而不計算；OEE 必要資料不足時不顯示數值。統計口徑：工單數依建立時間；派工依派工時間；報工依報工開始時間；品質依檢驗/異常時間；設備依派工、故障及保養事件；庫存異動依交易時間，庫存數量為目前快照。各模組代表不同業務事件，不宜直接相加。</div>
+<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script>
+</body></html>

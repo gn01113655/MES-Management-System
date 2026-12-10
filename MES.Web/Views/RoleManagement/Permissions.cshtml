@@ -1,0 +1,35 @@
+@model MES.Web.ViewModels.RolePermissionsViewModel
+@{
+    ViewData["Title"] = "角色權限設定";
+    var grouped = Model.Permissions.GroupBy(p => string.IsNullOrWhiteSpace(p.ModuleCode) ? "其他" : p.ModuleCode).OrderBy(g => g.Key).ToList();
+}
+<div class="mb-4"><a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left"></i> 返回角色管理</a><h2 class="mt-2 mb-1">@(Model.IsSystem ? "查看角色權限" : "角色權限設定")</h2><p class="text-muted mb-0">@Model.RoleName（@Model.RoleCode） · 目前 @Model.SelectedPermissionIds.Count 項權限</p></div>
+@if (Model.IsSystem) { <div class="alert alert-warning">這是系統角色，權限僅供查看，不允許在此修改。</div> }
+<div class="card border-0 shadow-sm"><div class="card-body p-4">
+<form asp-action="Permissions" method="post">@Html.AntiForgeryToken()<input type="hidden" name="RoleId" value="@Model.RoleId" />
+    @foreach (var group in grouped)
+    {
+        <section class="mb-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3"><h5 class="mb-0">@group.Key</h5><span class="text-muted small">@group.Count() 項</span></div>
+            <div class="row g-3">
+            @foreach (var permission in group)
+            {
+                var selected = Model.SelectedPermissionIds.Contains(permission.Id);
+                <div class="col-md-6 col-xl-4">
+                    <label class="border rounded p-3 w-100 h-100 d-flex gap-2 align-items-start @(selected ? "bg-light" : "")">
+                        <input class="form-check-input mt-1" type="checkbox" name="SelectedPermissionIds" value="@permission.Id" checked="@(selected)" disabled="@(Model.IsSystem)" />
+                        <span><strong>@permission.PermissionName</strong><small class="d-block text-muted">@permission.PermissionCode</small>@if (!string.IsNullOrWhiteSpace(permission.Description)) { <small class="d-block text-muted">@permission.Description</small> }</span>
+                    </label>
+                </div>
+            }
+            </div>
+        </section>
+    }
+    @if (!Model.IsSystem)
+    {
+        <div class="d-flex gap-2"><button type="submit" class="btn btn-primary">儲存權限設定</button><a asp-action="Index" class="btn btn-outline-secondary">取消</a></div>
+    }
+    else { <a asp-action="Index" class="btn btn-outline-secondary">返回</a> }
+</form>
+</div></div>
+<div class="alert alert-light border mt-3 small mb-0">提醒：變更角色權限後，使用者重新登入才能取得更新後的 JWT 權限 Claim。請勿任意修改系統角色。</div>

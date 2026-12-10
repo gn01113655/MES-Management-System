@@ -1,0 +1,31 @@
+@model MES.Web.ViewModels.CreateManagedUserViewModel
+@{
+    ViewData["Title"] = "新增帳號";
+}
+<div class="mb-4">
+    <a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left"></i> 返回帳號管理</a>
+    <h2 class="mt-2 mb-1">新增帳號</h2>
+    <p class="text-muted mb-0">建立 MES 使用者並指派至少一個角色</p>
+</div>
+<div class="card border-0 shadow-sm"><div class="card-body p-4">
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="UserName" class="form-label">登入帳號</label><input asp-for="UserName" class="form-control" minlength="3" maxlength="50" required /><span asp-validation-for="UserName" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="DisplayName" class="form-label">顯示名稱</label><input asp-for="DisplayName" class="form-control" maxlength="100" required /><span asp-validation-for="DisplayName" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="Password" class="form-label">初始密碼</label><input asp-for="Password" type="password" class="form-control" minlength="12" maxlength="128" autocomplete="new-password" required /><div class="form-text">密碼長度須為 12 至 128 個字元。</div><span asp-validation-for="Password" class="text-danger"></span></div>
+        </div>
+        <hr class="my-4" />
+        <h5 class="mb-3">指派角色</h5>
+        @if (Model.AvailableRoles.Count == 0) { <div class="alert alert-warning">目前沒有可指派的角色，請先建立角色。</div> }
+        <div class="row g-3">
+            @foreach (var role in Model.AvailableRoles)
+            {
+                <div class="col-md-6 col-lg-4"><label class="border rounded p-3 w-100 h-100 d-flex gap-2 align-items-start"><input class="form-check-input mt-1" type="checkbox" name="RoleIds" value="@role.Id" checked="@(Model.RoleIds.Contains(role.Id))" /><span><strong>@role.RoleName</strong><small class="d-block text-muted">@role.RoleCode · @role.PermissionCount 項權限</small><small class="d-block text-muted">@role.Description</small></span></label></div>
+            }
+        </div>
+        <span asp-validation-for="RoleIds" class="text-danger"></span>
+        <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary" disabled="@(Model.AvailableRoles.Count == 0)">建立帳號</button><a asp-action="Index" class="btn btn-outline-secondary">取消</a></div>
+    </form>
+</div></div>

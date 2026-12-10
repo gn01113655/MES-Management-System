@@ -1,0 +1,5 @@
+﻿using System.ComponentModel.DataAnnotations;
+namespace MES.API.DTOs;
+public class InspectionItemSaveDto { [Required,MaxLength(30)] public string ItemCode {get;set;}=""; [Required,MaxLength(100)] public string ItemName {get;set;}=""; [Required] public string InspectionType {get;set;}="Numeric"; public string? Unit {get;set;} public string? Description {get;set;} public bool IsActive {get;set;}=true; }
+public class InspectionSpecificationSaveDto { public string ProductCode {get;set;}=""; public string ProcessCode {get;set;}=""; public int InspectionItemId {get;set;} public decimal? TargetValue {get;set;} public decimal? LowerLimit {get;set;} public decimal? UpperLimit {get;set;} public int SampleSize {get;set;}=1; public string? InspectionFrequency {get;set;} public bool IsActive {get;set;}=true; }
+public class InspectionRecordCreateDto { public int WorkOrderId {get;set;} public int WorkOrderRoutingStepId {get;set;} public int InspectionSpecificationId {get;set;} public decimal? MeasuredValue {get;set;} public string? ManualResult {get;set;} public string Inspector {get;set;}=""; public string? Remark {get;set;} }

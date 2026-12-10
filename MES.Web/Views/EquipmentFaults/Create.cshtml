@@ -1,0 +1,13 @@
+@model MES.Web.Models.EquipmentFaultDto
+@{ViewData["Title"]="新增故障通報";var equipments=ViewBag.Equipments as List<MES.Web.Models.EquipmentDto>??new();}
+<h2 class="mb-3">新增設備故障通報</h2><div class="card border-0 shadow-sm"><div class="card-body"><form asp-action="Create" method="post"><div asp-validation-summary="ModelOnly" class="text-danger"></div><div class="row g-3">
+<div class="col-md-6"><label asp-for="EquipmentCode" class="form-label">設備</label><select asp-for="EquipmentCode" class="form-select"><option value="">請選擇設備</option>@foreach(var e in equipments){<option value="@e.EquipmentCode">@e.EquipmentCode - @e.EquipmentName</option>}</select><span asp-validation-for="EquipmentCode" class="text-danger"></span></div>
+                <div class="col-md-3"><label asp-for="FaultCategory" class="form-label">故障類別</label><select asp-for="FaultCategory" class="form-select"><option>機械故障</option><option>電氣故障</option><option>感測器異常</option><option>控制系統異常</option><option>其他</option></select></div><span asp-validation-for="FaultCategory" class="text-danger"></span>
+
+                <div class="col-md-3"><label asp-for="Severity" class="form-label">嚴重程度</label><select asp-for="Severity" class="form-select"><option>一般</option><option>重大</option><option>緊急</option></select></div><span asp-validation-for="Severity" class="text-danger"></span>
+<div class="col-md-6"><label asp-for="ReportedBy" class="form-label">通報人</label><input asp-for="ReportedBy" class="form-control"/><span asp-validation-for="ReportedBy" class="text-danger"></span></div>
+<div class="col-12"><label asp-for="Description" class="form-label">故障描述</label><textarea asp-for="Description" class="form-control" rows="4" placeholder="請描述故障現象、發生時間及影響"></textarea><span asp-validation-for="Description" class="text-danger"></span></div></div><div class="mt-4"><button class="btn btn-primary">儲存通報</button> <a asp-action="Index" class="btn btn-outline-secondary">返回</a></div></form></div></div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,258 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var isMaterials = new[] { "Materials", "ProductMaterials" }.Contains(currentController);
+    var isInventory = new[] { "MaterialStocks", "MaterialTransactions", "StockTransactions" }.Contains(currentController);
+    var isWorkOrders = currentController == "WorkOrders";
+    var isProduction = currentController == "Production";
+    var isProcess = currentController == "ProcessManagement";
+    var isQuality = currentController == "Quality";
+}
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MES System</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="mes-app">
+    <header class="mes-topbar">
+        <a class="mes-brand" asp-controller="Home" asp-action="Index">
+            <span class="mes-brand-mark"><i class="bi bi-buildings"></i></span>
+            <span><strong>MES</strong><small>Manufacturing Execution System</small></span>
+        </a>
+        <div class="mes-topbar-right">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <span class="small text-white-50 me-3">@User.FindFirst("DisplayName")?.Value</span>
+                <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline me-3">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-light">登出</button>
+                </form>
+            }
+            <span class="mes-system-status"><span></span> 系統作業中</span>
+            <button class="btn btn-sm mes-mobile-toggle d-lg-none" type="button"
+                    data-bs-toggle="offcanvas" data-bs-target="#mesSidebar" aria-controls="mesSidebar"
+                    aria-label="開啟系統選單">
+                <i class="bi bi-list"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="mes-shell">
+        <aside class="mes-sidebar offcanvas offcanvas-start" tabindex="-1" id="mesSidebar" aria-labelledby="mesSidebarLabel">
+            <div class="offcanvas-header d-lg-none">
+                <h5 class="offcanvas-title" id="mesSidebarLabel">MES 系統選單</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#mesSidebar" aria-label="關閉"></button>
+            </div>
+            <div class="mes-sidebar-inner">
+                <div class="mes-sidebar-heading">
+                    <span class="mes-sidebar-caption">WORKSPACE</span>
+                    <strong>系統功能</strong>
+                </div>
+
+                <nav class="accordion mes-nav-accordion" id="mesNavigation">
+                    <a class="mes-nav-link @(currentController == "Home" ? "active" : "")"
+                       asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-grid-1x2"></i><span>系統首頁</span>
+                    </a>
+
+                    <a class="mes-nav-link @(currentController == "IntegratedDashboard" ? "active" : "")"
+                       asp-controller="IntegratedDashboard" asp-action="Index">
+                        <i class="bi bi-speedometer2"></i><span>綜合管理儀表板</span>
+                    </a>
+
+                    <div class="mes-nav-group">
+                        <button class="mes-nav-group-toggle @(currentController == "Products" ? "active" : "")"
+                                type="button" data-bs-toggle="collapse" data-bs-target="#navProducts"
+                                aria-expanded="@(currentController == "Products" ? "true" : "false")">
+                            <span><i class="bi bi-box-seam"></i>產品管理</span><i class="bi bi-chevron-down nav-chevron"></i>
+                        </button>
+                        <div id="navProducts" class="collapse @(currentController == "Products" ? "show" : "")" data-bs-parent="#mesNavigation">
+                            <div class="mes-subnav">
+                                <a class="@(currentController == "Products" ? "active" : "")" asp-controller="Products" asp-action="Index">產品資料</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mes-nav-group">
+                        <button class="mes-nav-group-toggle @(isMaterials ? "active" : "")" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#navMaterials"
+                                aria-expanded="@(isMaterials ? "true" : "false")">
+                            <span><i class="bi bi-boxes"></i>物料與 BOM</span><i class="bi bi-chevron-down nav-chevron"></i>
+                        </button>
+                        <div id="navMaterials" class="collapse @(isMaterials ? "show" : "")" data-bs-parent="#mesNavigation">
+                            <div class="mes-subnav">
+                                <a class="@(currentController == "Materials" ? "active" : "")" asp-controller="Materials" asp-action="Index">物料主檔</a>
+                                <a class="@(currentController == "ProductMaterials" ? "active" : "")" asp-controller="ProductMaterials" asp-action="Index">BOM 管理</a>
+                                <a class="@(currentController == "MaterialStocks" ? "active" : "")" asp-controller="MaterialStocks" asp-action="Index">物料庫存</a>
+                                <a class="@(currentController == "MaterialTransactions" ? "active" : "")" asp-controller="MaterialTransactions" asp-action="Index">物料異動紀錄</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mes-nav-group">
+                        <button class="mes-nav-group-toggle @(isWorkOrders ? "active" : "")" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#navWorkOrders"
+                                aria-expanded="@(isWorkOrders ? "true" : "false")">
+                            <span><i class="bi bi-clipboard-check"></i>工單管理</span><i class="bi bi-chevron-down nav-chevron"></i>
+                        </button>
+                        <div id="navWorkOrders" class="collapse @(isWorkOrders ? "show" : "")" data-bs-parent="#mesNavigation">
+                            <div class="mes-subnav">
+                                <a class="@(isWorkOrders && currentAction != "Create" ? "active" : "")" asp-controller="WorkOrders" asp-action="Index">工單總覽</a>
+                                <a class="@(currentAction == "Create" && isWorkOrders ? "active" : "")" asp-controller="WorkOrders" asp-action="Create">建立工單</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mes-nav-group">
+                        <button class="mes-nav-group-toggle @(isProduction ? "active" : "")" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#navProduction"
+                                aria-expanded="@(isProduction ? "true" : "false")">
+                            <span><i class="bi bi-gear-wide-connected"></i>生產管理</span><i class="bi bi-chevron-down nav-chevron"></i>
+                        </button>
+                        <div id="navProduction" class="collapse @(isProduction ? "show" : "")" data-bs-parent="#mesNavigation">
+                            <div class="mes-subnav">
+                                <a class="@(isProduction && currentAction == "Index" && string.IsNullOrEmpty(Context.Request.Query["status"]) ? "active" : "")"
+                                   asp-controller="Production" asp-action="Index">生產總覽看板</a>
+                                <a class="@(Context.Request.Query["status"] == "Planned" ? "active" : "")"
+                                   asp-controller="Production" asp-action="Index" asp-route-status="Planned">待生產工單</a>
+                                <a class="@(Context.Request.Query["status"] == "InProgress" ? "active" : "")"
+                                   asp-controller="Production" asp-action="Index" asp-route-status="InProgress">生產中工單</a>
+                                <a asp-controller="Production" asp-action="Index" asp-fragment="dispatch-board">派工紀錄</a>
+                                <a class="@(isProduction && currentAction == "Reports" ? "active" : "")" asp-controller="Production" asp-action="Reports">生產報工紀錄</a>
+                                <a class="@(isProduction && currentAction == "DefectReasons" ? "active" : "")" asp-controller="Production" asp-action="DefectReasons">不良原因管理</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mes-nav-group">
+                        <button class="mes-nav-group-toggle @(isProcess ? "active" : "")" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#navProcess"
+                                aria-expanded="@(isProcess ? "true" : "false")">
+                            <span><i class="bi bi-diagram-3"></i>製程管理</span><i class="bi bi-chevron-down nav-chevron"></i>
+                        </button>
+                        <div id="navProcess" class="collapse @(isProcess ? "show" : "")" data-bs-parent="#mesNavigation">
+                            <div class="mes-subnav">
+                                <a class="@(currentAction == "Processes" || currentAction.Contains("Process") ? "active" : "")" asp-controller="ProcessManagement" asp-action="Processes">製程資料</a>
+                                <a class="@(currentAction.Contains("Workstation") ? "active" : "")" asp-controller="ProcessManagement" asp-action="Workstations">工作站管理</a>
+                                <a class="@(currentAction.Contains("Routing") ? "active" : "")" asp-controller="ProcessManagement" asp-action="Routings">產品製程途程</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mes-nav-group">
+                        <button class="mes-nav-group-toggle @(isQuality ? "active" : "")" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#navQuality"
+                                aria-expanded="@(isQuality ? "true" : "false")">
+                            <span><i class="bi bi-shield-check"></i>品質管理</span><i class="bi bi-chevron-down nav-chevron"></i>
+                        </button>
+                        <div id="navQuality" class="collapse @(isQuality ? "show" : "")" data-bs-parent="#mesNavigation">
+                            <div class="mes-subnav">
+                                <a class="@(currentAction == "Index" && isQuality ? "active" : "")" asp-controller="Quality" asp-action="Index">IPQC 檢驗管理</a>
+                                <a class="@(currentAction.Contains("Abnormal") ? "active" : "")" asp-controller="Quality" asp-action="Abnormalities">品質異常管理</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mes-nav-group">
+                        <button class="mes-nav-group-toggle @(isInventory ? "active" : "")" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#navInventory" aria-expanded="@(isInventory ? "true" : "false")">
+                            <span><i class="bi bi-archive"></i>庫存管理</span><i class="bi bi-chevron-down nav-chevron"></i>
+                        </button>
+                        <div id="navInventory" class="collapse @(isInventory ? "show" : "")" data-bs-parent="#mesNavigation">
+                            <div class="mes-subnav">
+                                <a class="@(currentController == "MaterialStocks" ? "active" : "")" asp-controller="MaterialStocks" asp-action="Index">物料庫存查詢</a>
+                                <a class="@(currentController == "MaterialStocks" && Context.Request.Query["lowOnly"] == "true" ? "active" : "")" asp-controller="MaterialStocks" asp-action="Index" asp-route-lowOnly="true">低庫存警示</a>
+                                <a class="@(currentController == "MaterialTransactions" ? "active" : "")" asp-controller="MaterialTransactions" asp-action="Index">物料異動紀錄</a>
+                                <a class="@(currentController == "StockTransactions" ? "active" : "")" asp-controller="StockTransactions" asp-action="Index">成品庫存異動</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mes-nav-group">
+                        <button class="mes-nav-group-toggle @((currentController == "Equipment" || currentController == "EquipmentMaintenance" || currentController == "EquipmentFaults" || currentController == "EquipmentAnalysis") ? "active" : "")" type="button" data-bs-toggle="collapse" data-bs-target="#navEquipment" aria-expanded="@((currentController == "Equipment" || currentController == "EquipmentMaintenance" || currentController == "EquipmentFaults" || currentController == "EquipmentAnalysis") ? "true" : "false")">
+                            <span><i class="bi bi-cpu"></i>設備管理</span><i class="bi bi-chevron-down nav-chevron"></i>
+                        </button>
+                        <div id="navEquipment" class="collapse @((currentController == "Equipment" || currentController == "EquipmentMaintenance" || currentController == "EquipmentFaults" || currentController == "EquipmentAnalysis") ? "show" : "")" data-bs-parent="#mesNavigation">
+                            <div class="mes-subnav">
+                                <a class="@(currentController == "Equipment" ? "active" : "")" asp-controller="Equipment" asp-action="Index">設備主檔</a>
+                                <a class="@(currentController == "EquipmentMaintenance" ? "active" : "")" asp-controller="EquipmentMaintenance" asp-action="Index">設備保養管理</a>
+                                <a class="@(currentController == "EquipmentFaults" ? "active" : "")" asp-controller="EquipmentFaults" asp-action="Index">設備故障與維修管理</a>
+                                <a class="@(currentController == "EquipmentAnalysis" ? "active" : "")" asp-controller="EquipmentAnalysis" asp-action="Index">設備稼動分析</a>
+                                <a class="@(currentController == "WorkOrderAnalysis" ? "active" : "")" asp-controller="WorkOrderAnalysis" asp-action="Index">工單與製程分析</a>
+                                <a class="@(currentController == "InventoryAnalysis" ? "active" : "")" asp-controller="InventoryAnalysis" asp-action="Index">庫存與物料分析</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mes-nav-group">
+                        <button class="mes-nav-group-toggle @(currentController == "Reporting" || currentController == "QualityAnalysis" || currentController == "EquipmentAnalysis" || currentController == "InventoryAnalysis" ? "active" : "")" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#navReports" aria-expanded="@(currentController == "Reporting" || currentController == "QualityAnalysis" || currentController == "EquipmentAnalysis" || currentController == "InventoryAnalysis" ? "true" : "false")">
+                            <span><i class="bi bi-bar-chart-line"></i>報表與分析</span>
+                        </button>
+                        <div id="navReports" class="collapse @(currentController == "Reporting" || currentController == "QualityAnalysis" || currentController == "EquipmentAnalysis" || currentController == "InventoryAnalysis" ? "show" : "")" data-bs-parent="#mesNavigation">
+                            <div class="mes-subnav">
+                                <a asp-controller="Reporting" asp-action="Production">生產績效報表</a>
+                                <a class="@(currentController == "QualityAnalysis" ? "active" : "")" asp-controller="QualityAnalysis" asp-action="Index">品質與良率分析</a>
+                                <a class="@(currentController == "EquipmentAnalysis" ? "active" : "")" asp-controller="EquipmentAnalysis" asp-action="Index">設備稼動分析</a>
+                                <a class="@(currentController == "WorkOrderAnalysis" ? "active" : "")" asp-controller="WorkOrderAnalysis" asp-action="Index">工單與製程分析</a>
+                                <a class="@(currentController == "InventoryAnalysis" ? "active" : "")" asp-controller="InventoryAnalysis" asp-action="Index">庫存與物料分析</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (User.HasClaim("permission", "Users.Manage") || User.HasClaim("permission", "Roles.Manage") || User.HasClaim("permission", "Permissions.Manage"))
+                    {
+                        var securityActive = currentController == "AccountManagement" || currentController == "RoleManagement";
+                        <div class="mes-nav-group">
+                            <button class="mes-nav-group-toggle @(securityActive ? "active" : "")" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#navSecurity"
+                                    aria-expanded="@(securityActive ? "true" : "false")">
+                                <span><i class="bi bi-shield-lock"></i>系統管理</span><i class="bi bi-chevron-down nav-chevron"></i>
+                            </button>
+                            <div id="navSecurity" class="collapse @(securityActive ? "show" : "")" data-bs-parent="#mesNavigation">
+                                <div class="mes-subnav">
+                                    @if (User.HasClaim("permission", "Users.Manage"))
+                                    {
+                                        <a class="@(currentController == "AccountManagement" ? "active" : "")" asp-controller="AccountManagement" asp-action="Index">帳號管理</a>
+                                    }
+                                    @if (User.HasClaim("permission", "Roles.Manage"))
+                                    {
+                                        <a class="@(currentController == "RoleManagement" ? "active" : "")" asp-controller="RoleManagement" asp-action="Index">角色管理</a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </nav>
+
+                <div class="mes-sidebar-footer">
+                    <span class="mes-footer-dot"></span>
+                    MES 工作區
+                    <small>Manufacturing Operations</small>
+                </div>
+            </div>
+        </aside>
+
+        <main class="mes-main">
+            <div class="mes-content">
+                @RenderBody()
+            </div>
+            <footer class="mes-footer">MES Manufacturing Execution System <span>•</span> 現場製造執行平台</footer>
+        </main>
+    </div>
+
+    @section Scripts {
+        <partial name="_ValidationScriptsPartial" />
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,52 @@
+@model List<MES.Web.Models.WorkOrderDto>
+@{
+    ViewData["Title"] = "現場生產管理";
+    var dispatches = ViewBag.Dispatches as List<MES.Web.Models.WorkOrderDispatchDto> ?? new();
+    var currentFilter = ViewBag.CurrentFilter as string;
+    string StatusText(string s) => s switch { "Planned" => "待生產", "InProgress" => "生產中", "Completed" => "已完工", "Cancelled" => "已取消", _ => s };
+}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div><h2 class="mb-1"><i class="bi bi-gear-wide-connected me-2"></i>現場生產管理</h2><div class="text-muted">派工、開工、報工、製程進度與完工作業</div></div>
+        <a asp-controller="WorkOrders" asp-action="Index" class="btn btn-outline-secondary">前往工單管理</a>
+    </div>
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">待生產工單</div><div class="fs-3 fw-bold">@ViewBag.PendingWorkOrderCount</div></div></div></div>
+        <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">生產中工單</div><div class="fs-3 fw-bold text-primary">@ViewBag.RunningWorkOrderCount</div></div></div></div>
+        <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">有效派工</div><div class="fs-3 fw-bold">@ViewBag.ActiveDispatchCount</div></div></div></div>
+        <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">執行中派工</div><div class="fs-3 fw-bold text-success">@ViewBag.RunningDispatchCount</div></div></div></div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <div class="btn-group btn-group-sm" role="group" aria-label="工單狀態篩選">
+            <a asp-action="Index" class="btn @(string.IsNullOrEmpty(currentFilter) ? "btn-primary" : "btn-outline-primary")">全部</a>
+            <a asp-action="Index" asp-route-status="Planned" class="btn @(currentFilter == "Planned" ? "btn-primary" : "btn-outline-primary")">待生產</a>
+            <a asp-action="Index" asp-route-status="InProgress" class="btn @(currentFilter == "InProgress" ? "btn-primary" : "btn-outline-primary")">生產中</a>
+        </div>
+        <span class="small text-muted">點選工單可進入現場派工、開工與報工作業</span>
+    </div>
+    <div class="card border-0 shadow-sm mb-4" id="production-work-orders">
+        <div class="card-header bg-white fw-semibold">@(currentFilter == "Planned" ? "待生產工單" : currentFilter == "InProgress" ? "生產中工單" : "待生產／生產中工單")</div>
+        <div class="card-body table-responsive">
+            @if (!Model.Any()) { <div class="text-muted py-3">目前沒有待生產或生產中的工單。請先至工單管理建立工單。</div> }
+            else {
+                <table class="table table-hover align-middle">
+                    <thead><tr><th>工單編號</th><th>產品</th><th>計畫數量</th><th>已完工</th><th>預計開工</th><th>預計完工</th><th>狀態</th><th></th></tr></thead>
+                    <tbody>@foreach (var wo in Model) {
+                        var pct = wo.PlannedQuantity <= 0 ? 0 : Math.Min(100, wo.CompletedQuantity * 100 / wo.PlannedQuantity);
+                        <tr><td class="fw-semibold">@wo.WorkOrderNo</td><td>@wo.ProductCode<br /><small class="text-muted">@wo.ProductName</small></td><td>@wo.PlannedQuantity</td><td>@wo.CompletedQuantity</td><td>@wo.PlannedStartDate.ToString("yyyy/MM/dd")</td><td>@wo.PlannedEndDate.ToString("yyyy/MM/dd")</td><td><span class="badge @(wo.Status == "InProgress" ? "bg-primary" : "bg-secondary")">@StatusText(wo.Status)</span><div class="progress mt-1" style="height:5px;width:90px"><div class="progress-bar" style="width:@pct%"></div></div></td><td><a asp-action="Details" asp-route-id="@wo.Id" class="btn btn-sm btn-primary">進入現場作業</a></td></tr>
+                    }</tbody>
+                </table>
+            }
+        </div>
+    </div>
+    <div class="card border-0 shadow-sm" id="dispatch-board">
+        <div class="card-header bg-white fw-semibold">最近派工紀錄</div><div class="card-body table-responsive">
+            @if (!dispatches.Any()) { <div class="text-muted">目前沒有派工紀錄。</div> }
+            else { <table class="table table-sm align-middle"><thead><tr><th>派工單號</th><th>工單</th><th>製程</th><th>工作站</th><th>操作人員</th><th>預計開始</th><th>狀態</th></tr></thead><tbody>
+                @foreach (var d in dispatches.OrderByDescending(x => x.DispatchedAt).Take(10)) { <tr><td>@d.DispatchNo</td><td><a asp-action="Details" asp-route-id="@d.WorkOrderId">@d.WorkOrderNo</a></td><td>@d.Sequence. @d.ProcessName</td><td>@d.WorkstationName</td><td>@d.Operator</td><td>@d.PlannedStartTime.ToString("MM/dd HH:mm")</td><td>@d.Status</td></tr> }
+            </tbody></table> }
+        </div>
+    </div>
+</div>

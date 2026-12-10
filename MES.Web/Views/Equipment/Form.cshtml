@@ -1,0 +1,93 @@
+@model MES.Web.Models.EquipmentDto
+
+@{
+    // 新增／編輯模式由 Controller 明確指定，不能用 EquipmentCode 是否空白推斷。
+    var isNew = ViewData["IsNew"] is bool mode && mode;
+
+    ViewData["Title"] = isNew ? "新增設備" : "編輯設備";
+
+    var stations = ViewBag.Workstations as List<MES.Web.Models.WorkstationDto> ?? new();
+}
+
+<div class="mb-3">
+    <h2>@ViewData["Title"]</h2>
+    <p class="text-muted">建立設備主檔並指定所屬工作站</p>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form asp-action="Save" method="post">
+            <input type="hidden" name="isNew" value="@(isNew ? "true" : "false")" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="EquipmentCode" class="form-label">設備編號</label>
+                    <input asp-for="EquipmentCode" class="form-control" readonly="@(!isNew)" />
+                    <span asp-validation-for="EquipmentCode" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="EquipmentName" class="form-label">設備名稱</label>
+                    <input asp-for="EquipmentName" class="form-control" />
+                    <span asp-validation-for="EquipmentName" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="EquipmentType" class="form-label">設備類型</label>
+                    <input asp-for="EquipmentType" class="form-control" placeholder="例如：SMT、測試設備" />
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="WorkstationCode" class="form-label">所屬工作站</label>
+                    <select asp-for="WorkstationCode" class="form-select">
+                        <option value="">請選擇工作站</option>
+                        @foreach (var w in stations.Where(x => x.Status == "Active"))
+                        {
+                            <option value="@w.WorkstationCode">@w.WorkstationCode - @w.WorkstationName</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="Model" class="form-label">設備型號</label>
+                    <input asp-for="Model" class="form-control" />
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="Manufacturer" class="form-label">設備廠商</label>
+                    <input asp-for="Manufacturer" class="form-control" />
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="SerialNumber" class="form-label">序號</label>
+                    <input asp-for="SerialNumber" class="form-control" />
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="PurchaseDate" class="form-label">購置日期</label>
+                    <input asp-for="PurchaseDate" type="date" class="form-control" />
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="Status" class="form-label">設備狀態</label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="Idle">閒置</option>
+                        <option value="Maintenance">維修中</option>
+                        <option value="Disabled">停用</option>
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Remark" class="form-label">備註</label>
+                    <textarea asp-for="Remark" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">儲存</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">返回</a>
+            </div>
+        </form>
+    </div>
+</div>

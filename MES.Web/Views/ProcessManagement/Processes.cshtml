@@ -1,0 +1,10 @@
+@model List<MES.Web.Models.ProcessDto>
+@{ ViewData["Title"]="製程管理"; }
+<div class="container-fluid py-4">
+ <div class="d-flex justify-content-between align-items-center mb-3"><div><h2>製程管理</h2><div class="text-muted">維護製程基本資料及單位標準工時（分鐘）</div></div><a asp-action="CreateProcess" class="btn btn-primary">新增製程</a></div>
+ @if(TempData["SuccessMessage"]!=null){<div class="alert alert-success">@TempData["SuccessMessage"]</div>} @if(TempData["ErrorMessage"]!=null){<div class="alert alert-danger">@TempData["ErrorMessage"]</div>}
+ <div class="card border-0 shadow-sm"><div class="card-body table-responsive"><table class="table table-hover align-middle"><thead><tr><th>製程編號</th><th>製程名稱</th><th>說明</th><th>標準工時（分）</th><th>狀態</th><th></th></tr></thead><tbody>
+ @foreach(var x in Model){<tr><td>@x.ProcessCode</td><td>@x.ProcessName</td><td>@x.Description</td><td>@x.StandardTimeMinutes.ToString("0.###")</td><td>@(x.Status=="Active"?"啟用":"停用")</td><td><a asp-action="EditProcess" asp-route-id="@x.ProcessCode" class="btn btn-sm btn-outline-primary">編輯</a></td></tr>}
+ @if(Model.Count==0){<tr><td colspan="6" class="text-center text-muted">尚無製程資料</td></tr>}
+ </tbody></table></div></div>
+</div>

@@ -1,0 +1,10 @@
+@model List<MES.Web.Models.MaterialTransactionDto>
+@{ ViewData["Title"] = "物料異動紀錄"; }
+<h2 class="mb-4"><i class="bi bi-arrow-left-right me-2"></i>物料異動紀錄</h2>
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+<form method="get" class="row g-2 mb-3"><div class="col-md-4"><input name="materialCode" value="@ViewBag.MaterialCode" class="form-control" placeholder="輸入物料編號篩選" /></div><div class="col-auto"><button class="btn btn-primary">查詢</button><a asp-action="Index" class="btn btn-outline-secondary ms-1">全部</a></div><div class="col text-end"><a asp-action="Create" class="btn btn-success">新增異動</a></div></form>
+<div class="table-responsive"><table class="table table-bordered table-hover bg-white align-middle"><thead class="table-dark"><tr><th>異動編號</th><th>物料編號</th><th>物料名稱</th><th>異動類型</th><th>數量／差額</th><th>工單編號</th><th>異動時間</th><th>備註</th></tr></thead><tbody>
+@if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">查無異動紀錄</td></tr> }
+@foreach (var t in Model) { <tr><td>@t.Id</td><td>@t.MaterialCode</td><td>@t.Material?.MaterialName</td><td><span class="badge @(t.TransactionType == "IN" ? "bg-success" : t.TransactionType == "OUT" ? "bg-warning text-dark" : "bg-info text-dark")">@(t.TransactionType == "IN" ? "入庫" : t.TransactionType == "OUT" ? "出庫" : "盤點調整")</span></td><td>@t.Quantity.ToString("+0.###;-0.###;0")</td><td>@(t.WorkOrderNo ?? "-")</td><td>@t.TransactionDate.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@t.Remark</td></tr> }
+</tbody></table></div>

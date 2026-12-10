@@ -1,0 +1,60 @@
+﻿@model List<MES.Web.Models.DefectReasonDto>
+@{
+    ViewData["Title"] = "不良原因管理";
+}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><h2>不良原因管理</h2><div class="text-muted">維護生產報工可選用的不良代碼與原因</div></div>
+        <a asp-action="Index" class="btn btn-outline-secondary">返回生產管理</a>
+    </div>
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">新增不良原因</div>
+        <div class="card-body">
+            <form asp-action="SaveDefectReason" method="post" class="row g-2 align-items-end">
+                <input type="hidden" name="Id" value="0"/>
+                <div class="col-md-3"><label class="form-label">不良代碼</label><input name="DefectCode" class="form-control" maxlength="30" required placeholder="例如 D005"/></div>
+                <div class="col-md-4"><label class="form-label">不良原因</label><input name="DefectName" class="form-control" maxlength="100" required placeholder="輸入不良原因"/></div>
+                <div class="col-md-3"><label class="form-label">分類（選填）</label><input name="Category" class="form-control" maxlength="100" placeholder="例如：焊接、組裝、外觀"/></div>
+                <div class="col-md-2"><button class="btn btn-primary w-100">新增</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-semibold">不良原因清單</div>
+        <div class="card-body table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>代碼</th><th>不良原因</th><th>分類</th><th>狀態</th><th style="width:300px">操作</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model)
+                {
+                    var formId = $"editDefectReason{row.Id}";
+                    <tr>
+                        <td><input form="@formId" name="DefectCode" class="form-control form-control-sm" value="@row.DefectCode" maxlength="30" required/></td>
+                        <td><input form="@formId" name="DefectName" class="form-control form-control-sm" value="@row.DefectName" maxlength="100" required/></td>
+                        <td><input form="@formId" name="Category" class="form-control form-control-sm" value="@row.Category" maxlength="100"/></td>
+                        <td>@(row.IsActive ? "啟用" : "停用")</td>
+                        <td class="d-flex gap-2">
+                            <form id="@formId" asp-action="SaveDefectReason" method="post">
+                                <input type="hidden" name="Id" value="@row.Id"/>
+                            </form>
+                            <button form="@formId" class="btn btn-sm btn-outline-primary">儲存</button>
+                            @if (row.IsActive)
+                            {
+                                <form asp-action="DeactivateDefectReason" method="post" onsubmit="return confirm('確定停用 @row.DefectCode？')">
+                                    <input type="hidden" name="id" value="@row.Id"/>
+                                    <button class="btn btn-sm btn-outline-danger">停用</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            @if (!Model.Any()) { <div class="text-muted">尚無不良原因資料，請先新增。</div> }
+        </div>
+    </div>
+</div>

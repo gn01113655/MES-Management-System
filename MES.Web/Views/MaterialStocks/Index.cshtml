@@ -1,0 +1,13 @@
+﻿@model List<MES.Web.Models.MaterialStockDto>
+@{ ViewData["Title"] = "物料庫存"; bool lowOnly = ViewBag.LowOnly == true; }
+<h2 class="mb-4"><i class="bi bi-archive me-2"></i>物料庫存</h2>
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+<div class="mb-3 d-flex gap-2"><a asp-action="Index" asp-route-lowOnly="false" class="btn @(lowOnly ? "btn-outline-primary" : "btn-primary")">全部庫存</a><a asp-action="Index" asp-route-lowOnly="true" class="btn @(lowOnly ? "btn-warning" : "btn-outline-warning")">低庫存警示</a><a asp-controller="MaterialTransactions" asp-action="Create" class="btn btn-success ms-auto">新增物料異動</a></div>
+<div class="table-responsive"><table class="table table-bordered table-hover bg-white align-middle">
+<thead class="table-dark"><tr><th>物料編號</th><th>物料名稱</th><th>目前庫存</th><th>安全庫存</th><th>庫存狀態</th><th>最後更新</th><th>操作</th></tr></thead><tbody>
+@if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted py-4">目前沒有庫存資料；首次入庫後會自動建立庫存紀錄。</td></tr> }
+@foreach (var s in Model) { var low = s.Quantity <= s.SafetyStock;
+<tr><td>@s.MaterialCode</td><td>@s.Material?.MaterialName</td><td>@s.Quantity.ToString("0.###") @s.Material?.Unit</td><td>@s.SafetyStock.ToString("0.###")</td><td><span class="badge @(low ? "bg-danger" : "bg-success")">@(low ? "低庫存" : "正常")</span></td><td>@s.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</td><td><a asp-action="SafetyStock" asp-route-id="@s.MaterialCode" class="btn btn-sm btn-outline-primary">設定安全庫存</a></td></tr>
+}
+</tbody></table></div>

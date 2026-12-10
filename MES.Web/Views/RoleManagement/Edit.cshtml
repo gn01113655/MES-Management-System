@@ -1,0 +1,10 @@
+@model MES.Web.ViewModels.EditManagedRoleViewModel
+@{ ViewData["Title"] = "編輯角色"; }
+<div class="mb-4"><a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left"></i> 返回角色管理</a><h2 class="mt-2 mb-1">編輯自訂角色</h2><p class="text-muted mb-0">角色代碼：@Model.RoleCode（不可變更）</p></div>
+<div class="card border-0 shadow-sm"><div class="card-body p-4">
+<form asp-action="Edit" method="post">@Html.AntiForgeryToken()<input asp-for="Id" type="hidden" /><input asp-for="RoleCode" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="mb-3"><label asp-for="RoleName" class="form-label">角色名稱</label><input asp-for="RoleName" class="form-control" maxlength="100" required /><span asp-validation-for="RoleName" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Description" class="form-label">角色描述</label><textarea asp-for="Description" class="form-control" rows="3" maxlength="500"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary">儲存修改</button><a asp-action="Index" class="btn btn-outline-secondary">取消</a></div>
+</form></div></div>

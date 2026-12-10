@@ -1,0 +1,81 @@
+@model MES.Web.Models.IntegratedDashboardViewModel
+@{
+    ViewData["Title"] = "MES 綜合管理儀表板";
+    var start = ViewBag.StartDate as string ?? Model.StartDate.ToString("yyyy-MM-dd");
+    var end = ViewBag.EndDate as string ?? Model.EndDate.ToString("yyyy-MM-dd");
+}
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div><div class="text-uppercase small text-primary fw-semibold">SMART FACTORY / MANAGEMENT CENTER</div><h2 class="fw-bold mb-1">MES 綜合管理儀表板</h2><div class="text-muted">生產、品質、設備、庫存與工單營運總覽</div></div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success" href="@Url.Action("ExportExcel", new { startDate=start, endDate=end })"><i class="bi bi-file-earmark-excel"></i> 匯出 Excel</a>
+            <a class="btn btn-outline-danger" target="_blank" href="@Url.Action("Print", new { startDate=start, endDate=end })"><i class="bi bi-file-earmark-pdf"></i> 匯出 PDF</a>
+        </div>
+    </div>
+    <form method="get" class="card border-0 shadow-sm mb-4"><div class="card-body row g-3 align-items-end">
+        <div class="col-sm-4 col-lg-3"><label class="form-label">開始日期</label><input class="form-control" type="date" name="startDate" value="@start" /></div>
+        <div class="col-sm-4 col-lg-3"><label class="form-label">結束日期</label><input class="form-control" type="date" name="endDate" value="@end" /></div>
+        <div class="col-sm-4 col-lg-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> 更新儀表板</button></div>
+    </div></form>
+    @if (Model.Warnings.Any()) { <div class="alert alert-warning"><strong>部分資料未能載入：</strong><ul class="mb-0">@foreach(var w in Model.Warnings){<li>@w</li>}</ul></div> }
+    <div class="d-flex align-items-center justify-content-between mb-2"><h5 class="fw-bold mb-0">營運核心指標</h5><small class="text-muted">@Model.StartDate.ToString("yyyy/MM/dd") ～ @Model.EndDate.ToString("yyyy/MM/dd")</small></div>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">生產報工數量</div><div class="fs-2 fw-bold">@(Model.ProductionLoaded ? Model.Production.ReportedQuantity.ToString("N0") : "載入失敗")</div><div class="small text-muted">良品 @(Model.ProductionLoaded ? Model.Production.GoodQuantity.ToString("N0") : "—") / 不良 @(Model.ProductionLoaded ? Model.Production.DefectQuantity.ToString("N0") : "—")</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">生產良率</div><div class="fs-2 fw-bold text-success">@(Model.ProductionLoaded ? Model.Production.YieldRate.ToString("N2") : "—")%</div><div class="small text-muted">生產達成率 @(Model.ProductionLoaded ? Model.Production.AchievementRate.ToString("N2") : "—")%</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">品質檢驗通過率</div><div class="fs-2 fw-bold">@(Model.QualityLoaded ? Model.Quality.PassRate.ToString("N2") : "—")%</div><div class="small text-muted">檢驗 @(Model.QualityLoaded ? Model.Quality.InspectionCount.ToString() : "—") 筆 / 異常 @(Model.QualityLoaded ? Model.Quality.OpenAbnormalityCount.ToString() : "—") 筆未結</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">設備稼動率</div><div class="fs-2 fw-bold">@(Model.EquipmentLoaded ? Model.Equipment.UtilizationRate.ToString("N2") : "—")%</div><div class="small text-muted">故障停機 @(Model.EquipmentLoaded ? Model.Equipment.FaultDowntimeHours.ToString("N2") : "—") 小時</div></div></div></div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">啟用物料數</div><div class="fs-2 fw-bold">@(Model.InventoryLoaded ? Model.Inventory.MaterialCount.ToString() : "—")</div><div class="small text-muted">低庫存 @(Model.InventoryLoaded ? Model.Inventory.LowStockCount.ToString() : "—") 項</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">工單總數</div><div class="fs-2 fw-bold">@(Model.WorkOrdersLoaded ? Model.WorkOrders.TotalOrders.ToString() : "—")</div><div class="small text-muted">生產中 @(Model.WorkOrdersLoaded ? Model.WorkOrders.InProgressOrders.ToString() : "—") 筆</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">逾期未結工單</div><div class="fs-2 fw-bold text-danger">@(Model.WorkOrdersLoaded ? Model.WorkOrders.OverdueOrders.ToString() : "—")</div><div class="small text-muted">依預計完工日判斷</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="small text-muted">工單數量達成率</div><div class="fs-2 fw-bold">@(Model.WorkOrdersLoaded ? Model.WorkOrders.CompletionRate.ToString("N2") : "—")%</div><div class="small text-muted">完工 @(Model.WorkOrdersLoaded ? Model.WorkOrders.CompletedQuantity.ToString() : "—") / 計畫 @(Model.WorkOrdersLoaded ? Model.WorkOrders.PlannedQuantity.ToString() : "—")</div></div></div></div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7"><div class="card border-0 shadow-sm h-100"><div class="card-header bg-white fw-semibold">每日生產趨勢</div><div class="card-body">@if(Model.ProductionLoaded){<canvas id="productionTrend" height="115"></canvas>}else{<div class="alert alert-warning mb-0">生產績效資料載入失敗，無法顯示趨勢。</div>}@if(Model.ProductionLoaded && !Model.Production.DailyTrend.Any()){<div class="text-center text-muted py-3">查詢區間沒有生產報工資料</div>}</div></div></div>
+        <div class="col-lg-5"><div class="card border-0 shadow-sm h-100"><div class="card-header bg-white fw-semibold">品質檢驗結果</div><div class="card-body">@if(Model.QualityLoaded){<canvas id="qualityChart" height="145"></canvas><div class="small text-muted mt-2">檢驗通過 @Model.Quality.PassCount 筆，不合格 @Model.Quality.FailCount 筆</div>}else{<div class="alert alert-warning mb-0">品質分析資料載入失敗，無法顯示檢驗結果。</div>}</div></div></div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-header bg-white fw-semibold">庫存與物料警示</div><div class="card-body">
+            @if(Model.InventoryLoaded){
+            <div class="d-flex justify-content-between border-bottom py-2"><span>物料異動筆數</span><strong>@Model.Inventory.TransactionCount</strong></div>
+            <div class="d-flex justify-content-between border-bottom py-2"><span>低庫存物料</span><strong class="text-danger">@(Model.InventoryLoaded ? Model.Inventory.LowStockCount.ToString() : "—") 項</strong></div>
+            <div class="d-flex justify-content-between py-2"><span>庫存價值</span><strong>@(Model.Inventory.InventoryValue.HasValue ? Model.Inventory.InventoryValue.Value.ToString("N2") : "資料不足")</strong></div>
+            <small class="text-muted">@(Model.Inventory.InventoryValueStatus)</small>
+            @if(Model.Inventory.LowStockMaterials.Any()) { <div class="table-responsive mt-3"><table class="table table-sm"><thead><tr><th>物料</th><th class="text-end">現有庫存</th><th class="text-end">安全庫存</th></tr></thead><tbody>@foreach(var x in Model.Inventory.LowStockMaterials.Take(5)){<tr><td>@x.MaterialCode - @x.MaterialName</td><td class="text-end text-danger">@x.OnHandQuantity @x.Unit</td><td class="text-end">@x.SafetyStock @x.Unit</td></tr>}</tbody></table></div> }
+            } else { <div class="alert alert-warning mb-0">庫存分析資料載入失敗，請查看上方提醒。</div> }
+        </div></div></div>
+        <div class="col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-header bg-white fw-semibold">設備與維護摘要</div><div class="card-body">
+            @if(Model.EquipmentLoaded){
+            <div class="d-flex justify-content-between border-bottom py-2"><span>故障通報</span><strong>@Model.Equipment.FaultCount 筆</strong></div>
+            <div class="d-flex justify-content-between border-bottom py-2"><span>完成維修</span><strong>@Model.Equipment.CompletedRepairCount 筆</strong></div>
+            <div class="d-flex justify-content-between border-bottom py-2"><span>保養完成</span><strong>@Model.Equipment.CompletedMaintenanceCount / @Model.Equipment.MaintenanceCount 筆</strong></div>
+            <div class="d-flex justify-content-between border-bottom py-2"><span>MTBF</span><strong>@(Model.Equipment.MtbfHours.HasValue ? Model.Equipment.MtbfHours.Value.ToString("N2")+" 小時" : "—")</strong></div>
+            <div class="d-flex justify-content-between py-2"><span>OEE</span><strong>@(Model.Equipment.OeeRate.HasValue ? Model.Equipment.OeeRate.Value.ToString("N2")+"%" : "資料不足")</strong></div>
+            <small class="text-muted">@Model.Equipment.OeeDataStatus；OEE 僅在必要資料齊全時呈現。</small>
+            @if(Model.Equipment.OeePerformanceWarning){<div class="alert alert-warning py-2 px-3 mt-2 mb-0 small"><i class="bi bi-exclamation-triangle-fill me-1"></i>設備 OEE 績效率超過 100%，原始值已保留，請至設備績效分析確認工時與報工資料。</div>}
+            } else { <div class="alert alert-warning mb-0">設備分析資料載入失敗，請查看上方提醒。</div> }
+        </div></div></div>
+    </div>
+    <div class="card border-0 shadow-sm"><div class="card-header bg-white fw-semibold">各報表模組快速連結</div><div class="card-body d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" asp-controller="Reporting" asp-action="Production">生產績效</a>
+        <a class="btn btn-outline-primary" asp-controller="QualityAnalysis" asp-action="Index">品質與良率</a>
+        <a class="btn btn-outline-primary" asp-controller="EquipmentAnalysis" asp-action="Index">設備稼動</a>
+        <a class="btn btn-outline-primary" asp-controller="InventoryAnalysis" asp-action="Index">庫存與物料</a>
+        <a class="btn btn-outline-primary" asp-controller="WorkOrderAnalysis" asp-action="Index">工單與製程</a>
+    </div></div>
+    <div class="alert alert-info mt-3 small mb-0"><strong>資料完整性與統計口徑：</strong>
+        生產績效依報工/生產資料時間；品質分析依檢驗及異常時間；設備分析依派工、故障及保養事件時間；庫存異動依交易時間（現有庫存為目前快照）；工單總數依工單建立時間，製程報工依報工開始時間、派工依派工時間。
+        因各模組代表不同業務事件，數量不應直接相加或視為同一批次。庫存價值因缺少物料單位成本而不計算；OEE 若缺少必要資料則顯示資料不足。</div>
+</div>
+@section Scripts {
+<script>
+(() => {
+ const daily=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Production.DailyTrend.Select(x=>new {date=x.Date.ToString("MM/dd"),good=x.GoodQuantity,defect=x.DefectQuantity})));
+ const el=document.getElementById('productionTrend');
+ if(el && daily.length && typeof Chart!=='undefined' && @Model.ProductionLoaded.ToString().ToLower()) new Chart(el,{type:'line',data:{labels:daily.map(x=>x.date),datasets:[{label:'良品',data:daily.map(x=>x.good),tension:.25},{label:'不良',data:daily.map(x=>x.defect),tension:.25}]},options:{responsive:true,interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true}}}});
+ const q=document.getElementById('qualityChart');
+ if(q && typeof Chart!=='undefined' && @Model.QualityLoaded.ToString().ToLower()) new Chart(q,{type:'doughnut',data:{labels:['通過','不合格'],datasets:[{data:[@Model.Quality.PassCount,@Model.Quality.FailCount]}]},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});
+})();
+</script>
+}

@@ -1,0 +1,25 @@
+@model MES.Web.ViewModels.AssignUserRolesViewModel
+@{
+    ViewData["Title"] = "指派使用者角色";
+}
+<div class="mb-4">
+    <a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left"></i> 返回帳號管理</a>
+    <h2 class="mt-2 mb-1">指派使用者角色</h2>
+    <p class="text-muted mb-0">@Model.UserName（@Model.DisplayName）</p>
+</div>
+<div class="card border-0 shadow-sm"><div class="card-body p-4">
+    <form asp-action="AssignRoles" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="UserId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <p class="text-muted">勾選此帳號需要的角色。儲存後會以本次選取結果取代原有角色。</p>
+        <div class="row g-3">
+            @foreach (var role in Model.AvailableRoles)
+            {
+                <div class="col-md-6 col-lg-4"><label class="border rounded p-3 w-100 h-100 d-flex gap-2 align-items-start"><input class="form-check-input mt-1" type="checkbox" name="SelectedRoleIds" value="@role.Id" checked="@(Model.SelectedRoleIds.Contains(role.Id))" /><span><strong>@role.RoleName</strong><small class="d-block text-muted">@role.RoleCode · @role.PermissionCount 項權限</small><small class="d-block text-muted">@role.Description</small></span></label></div>
+            }
+        </div>
+        <span asp-validation-for="SelectedRoleIds" class="text-danger"></span>
+        <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary">儲存角色</button><a asp-action="Index" class="btn btn-outline-secondary">取消</a></div>
+    </form>
+</div></div>

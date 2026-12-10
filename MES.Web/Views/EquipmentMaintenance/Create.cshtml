@@ -1,0 +1,13 @@
+@model MES.Web.Models.EquipmentMaintenanceDto
+@{ ViewData["Title"]="新增保養排程"; var equipments=ViewBag.Equipments as List<MES.Web.Models.EquipmentDto> ?? new(); }
+<h2 class="mb-3">新增保養排程</h2><div class="card border-0 shadow-sm"><div class="card-body"><form asp-action="Create" method="post"><div asp-validation-summary="ModelOnly" class="text-danger"></div><div class="row g-3">
+<div class="col-md-6"><label asp-for="EquipmentCode" class="form-label">設備</label><select asp-for="EquipmentCode" class="form-select"><option value="">請選擇設備</option>@foreach(var e in equipments.Where(x=>x.Status!="Disabled")){<option value="@e.EquipmentCode">@e.EquipmentCode - @e.EquipmentName（@((e.Status=="Idle")?"閒置":e.Status=="Maintenance"?"維修中":e.Status)）</option>}</select><span asp-validation-for="EquipmentCode" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="MaintenanceName" class="form-label">保養項目</label><input asp-for="MaintenanceName" class="form-control" placeholder="例如：設備清潔與潤滑"/><span asp-validation-for="MaintenanceName" class="text-danger"></span></div>
+<div class="col-md-4"><label asp-for="MaintenanceType" class="form-label">保養類型</label><select asp-for="MaintenanceType" class="form-select"><option>定期保養</option><option>例行點檢</option><option>耗材更換</option><option>校正</option></select></div>
+<div class="col-md-4"><label asp-for="PlannedDate" class="form-label">預計保養日期</label><input asp-for="PlannedDate" type="date" class="form-control"/><span asp-validation-for="PlannedDate" class="text-danger"></span></div>
+<div class="col-md-4"><label asp-for="IntervalDays" class="form-label">保養週期（天）</label><input asp-for="IntervalDays" type="number" min="0" class="form-control"/><small class="text-muted">0 表示單次；完成後自動建立下一次排程。</small><span asp-validation-for="IntervalDays" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="AssignedTo" class="form-label">負責人</label><input asp-for="AssignedTo" class="form-control"/></div><div class="col-12"><label asp-for="Description" class="form-label">保養內容／注意事項</label><textarea asp-for="Description" rows="3" class="form-control"></textarea></div></div><div class="mt-4 d-flex gap-2"><button class="btn btn-primary">儲存排程</button><a asp-action="Index" class="btn btn-outline-secondary">返回</a></div></form></div></div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

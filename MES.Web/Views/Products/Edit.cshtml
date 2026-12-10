@@ -1,0 +1,79 @@
+﻿@model MES.Web.Models.UpdateProductDto
+
+@{
+    ViewData["Title"] = "修改產品";
+}
+
+<h2 class="mb-4">修改產品</h2>
+
+<form asp-controller="Products"
+      asp-action="Edit"
+      method="post">
+
+    <input type="hidden" name="id" value="@ViewBag.ProductCode" />
+    <!-- 保存資料版本，供並行控制使用 -->
+    <input type="hidden" asp-for="RowVersion" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger mb-3">
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ProductName" class="form-label">
+            產品名稱
+        </label>
+
+        <input asp-for="ProductName" class="form-control" />
+
+        <span asp-validation-for="ProductName"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="StockQuantity" class="form-label">
+            庫存數量
+        </label>
+
+        <input asp-for="StockQuantity"
+               type="number"
+               class="form-control" />
+
+        <span asp-validation-for="StockQuantity"
+              class="text-danger">
+        </span>
+    </div>
+
+    @if (ViewBag.ConcurrencyConflict == true)
+    {
+        <div class="alert alert-warning">
+            <strong>資料版本衝突！</strong>
+            產品已被其他使用者修改，請重新載入最新資料。
+
+            <div class="mt-2">
+                <a asp-controller="Products"
+                   asp-action="Edit"
+                   asp-route-id="@ViewBag.ProductCode"
+                   class="btn btn-warning btn-sm">
+                    重新載入最新資料
+                </a>
+            </div>
+        </div>
+    }
+
+
+    <button type="submit" class="btn btn-primary">
+        儲存修改
+    </button>
+
+    <a asp-controller="Products"
+       asp-action="Index"
+       class="btn btn-secondary">
+        返回
+    </a>
+
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
