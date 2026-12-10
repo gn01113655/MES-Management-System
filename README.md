@@ -316,3 +316,42 @@ flowchart TB
 
 ```
 
+## 系統操作畫面展示
+
+以下為 MES 系統實際開發與部署後的操作畫面。
+
+### 1. 生產管理
+
+**生產戰情看板**
+
+![MES Dashboard](docs/screenshots/02-dashboard.png)
+
+**工單管理**
+
+![MES Work Orders](docs/screenshots/03-work-orders.png)
+
+**生產作業與報工**
+
+![MES Production Reporting](docs/screenshots/04-production.png)
+
+### 2. 設備管理
+
+![MES Equipment Management](docs/screenshots/05-equipment.png)
+
+### 3. 品質管理
+
+**IPQC 檢驗規格與檢驗紀錄**
+
+![MES Quality Inspection](docs/screenshots/06-quality.png)
+
+### 4. 庫存管理
+
+**物料異動紀錄**
+
+![MES Inventory Transactions](docs/screenshots/07-inventory.png)
+
+### 5. 系統管理
+
+**使用者帳號與角色管理**
+
+![MES User Management](docs/screenshots/08-user-management.png)
